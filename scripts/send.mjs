@@ -90,6 +90,15 @@ async function hmac(secret, value) {
   return Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
+/* Every email that went out, for the owner's weekly list (release-watch scripts/digest.mjs): who got what.
+   Kept 40 days in KV, never printed (this repository's logs are public); a failure here never stops a send. */
+async function logSent(to, subject) {
+  try {
+    const key = "sentlog:" + new Date().toISOString() + ":Guidance Scorecard:" + Math.random().toString(36).slice(2, 8);
+    await fetch(kvUrl(key) + "?expiration_ttl=" + 40 * 86400, { method: "PUT", headers: { Authorization: "Bearer " + CF_TOKEN, "Content-Type": "text/plain" }, body: JSON.stringify({ to, subject, product: "Guidance Scorecard" }) });
+  } catch { /* the send stands */ }
+}
+
 async function sendMail(to, mail, unsub) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -108,6 +117,7 @@ async function sendMail(to, mail, unsub) {
     }),
   });
   if (!r.ok) throw new Error("Resend " + r.status + ": " + (await r.text()).slice(0, 200));
+  await logSent(to, mail.subject);
 }
 
 /**
