@@ -62,8 +62,8 @@
   .track .band{position:absolute;top:9px;height:11px;background-color:#A8D8BF;border-radius:2px}
   .track .dot{position:absolute;top:7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;
     background-color:#16281F;border:3px solid #FBFBF8}
-  .scale{display:flex;justify-content:space-between}
-  .scale span{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:#5B7166}
+  .scale{position:relative;height:16px}
+  .scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:#5B7166}
   .said{margin:8px 0 0;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#3E5248;line-height:1.7}
 
   .note{color:#5B7166;font-size:14px;line-height:1.65}
@@ -173,7 +173,7 @@
         <div class="line"></div><div class="band" style="left:45%;width:40%"></div>
         <div class="dot" style="left:13%"></div>
       </div>
-      <div class="scale"><span>11%</span><span>13%</span></div>
+      <div class="scale"><span style="left:45%">11%</span><span style="left:85%">13%</span></div>
       <p class="said">Guided 11 to 13. Reported 9.4.</p>
     </div>
 
@@ -183,7 +183,7 @@
         <div class="line"></div><div class="band" style="left:45%;width:40%"></div>
         <div class="dot" style="left:23%"></div>
       </div>
-      <div class="scale"><span>$2.00</span><span>$2.50</span></div>
+      <div class="scale"><span style="left:45%">$2.00</span><span style="left:85%">$2.50</span></div>
       <p class="said">Guided 2 to 2.5. Reported 1.72.</p>
     </div>
 
@@ -193,7 +193,7 @@
         <div class="line"></div><div class="band" style="left:22%;width:46%"></div>
         <div class="dot" style="left:74%"></div>
       </div>
-      <div class="scale"><span>$1.00</span><span>$1.50</span></div>
+      <div class="scale"><span style="left:22%">$1.00</span><span style="left:68%">$1.50</span></div>
       <p class="said">Guided 1 to 1.5. Reported 1.56.</p>
     </div>
   </div>
@@ -335,7 +335,9 @@
       + '<div class="track"><div class="line"></div>'
       + '<div class="band" style="left:' + left + '%;width:' + Math.max(1.5, right - left) + '%"></div>'
       + '<div class="dot" style="left:' + at(p.actual) + '%"></div></div>'
-      + '<div class="scale"><span>' + money(a, p.unit) + '</span><span>' + money(b, p.unit) + '</span></div>'
+      // Each end of the range is labelled under its own end of the band, so a dot outside the band reads as outside.
+      + '<div class="scale"><span style="left:' + left + '%">' + money(a, p.unit) + '</span>'
+      + (b !== a ? '<span style="left:' + right + '%">' + money(b, p.unit) + '</span>' : '') + '</div>'
       + '<p class="said">Guided ' + money(a, p.unit) + (b !== a ? " to " + money(b, p.unit) : "")
       + '. Reported ' + money(p.actual, p.unit) + '.</p></div>';
   }
