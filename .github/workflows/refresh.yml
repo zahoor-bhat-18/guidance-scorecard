@@ -1,0 +1,111 @@
+name: refresh
+
+# Weekly refresh of the records nobody follows.
+#
+# The 8-K poller keeps only followed companies up to date, so a company nobody
+# follows keeps the record it was built with, and a new subscriber gets an old
+# sample. Once a week this finds records with an earnings release newer than
+# the record (scripts/stale.mjs) and rebuilds just those, merging as the
+# backfill always does and reusing every saved model answer, so only a new
+# release costs anything: a few model calls each, at most 30 companies a run.
+#
+# It EMAILS NO ONE. There is no notify step, and none may be added: these are
+# companies with no followers, and a rebuild is not news.
+#
+# Sunday 18:00 UTC (11:30 PM in India) is inside DeepSeek's off-peak hours.
+# Manual dispatch, scheduled runs and repository dispatch can only be started
+# by someone with write access; no pull_request trigger (public repository).
+
+on:
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Only list the records that are behind; build nothing (free)"
+        type: boolean
+        default: true
+
+# Shares the backfill's group, so the two never run together and drop each
+# other's saved answers.
+concurrency:
+  group: backfill
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SEC_USER_AGENT: "Zahoor Bhat hello@zahoorbhat.com"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      KV_NAMESPACE_ID: ae1f3bc993714a41973b9fd4492ff641
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Find the records that are behind
+        id: stale
+        run: |
+          node scripts/stale.mjs | tee out-stale.log
+          echo "tickers=$(cat out/stale.txt)" >> "$GITHUB_OUTPUT"
+          { echo "## Records behind, nobody following"; echo '```'; cat out-stale.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch saved model answers
+        if: steps.stale.outputs.tickers != '' && inputs.check_only != true
+        run: |
+          mkdir -p answers
+          code=$(curl -s -o answers/download.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$KV_NAMESPACE_ID/values/answers%3Abackfill" || echo "none")
+          echo "KV answered: $code"
+          # Without saved answers every old release would be asked again and paid for. Stop instead.
+          if [ "$code" = "200" ] && node -e 'const j = JSON.parse(require("fs").readFileSync("answers/download.json", "utf8")); if (!j || !j.answers) process.exit(1); console.log(Object.keys(j.answers).length + " saved answers downloaded.")'; then
+            mv answers/download.json answers/answers.json
+          else
+            echo "No usable saved answers. Stopping rather than paying to ask everything again."
+            exit 1
+          fi
+
+      - name: Rebuild them
+        if: steps.stale.outputs.tickers != '' && inputs.check_only != true
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          STALE: ${{ steps.stale.outputs.tickers }}
+        run: node scripts/backfill.mjs "$STALE"
+
+      - name: Save model answers
+        if: always() && steps.stale.outputs.tickers != '' && inputs.check_only != true
+        run: |
+          if [ -f out/answers/answers.json ]; then
+            npx --yes wrangler@4 kv key put "answers:backfill" --path out/answers/answers.json --binding CACHE --remote
+          else
+            echo "No answers file was written. Nothing to save."
+          fi
+
+      - name: Show the summary
+        if: always() && steps.stale.outputs.tickers != '' && inputs.check_only != true
+        run: cat out/summary.md >> $GITHUB_STEP_SUMMARY || echo "No summary was produced." >> $GITHUB_STEP_SUMMARY
+
+      # Only the companies this run rebuilt, never the whole out/ folder.
+      - name: Write to KV
+        if: steps.stale.outputs.tickers != '' && inputs.check_only != true
+        env:
+          STALE: ${{ steps.stale.outputs.tickers }}
+        run: |
+          set -euo pipefail
+          for t in $(echo "$STALE" | tr ',' ' '); do
+            if [ -f "out/$t.json" ]; then
+              echo "Writing record:$t"
+              npx --yes wrangler@4 kv key put "record:$t" --path "out/$t.json" --binding CACHE --remote
+            else
+              echo "$t was not rebuilt; its stored record is left as it was."
+            fi
+          done
