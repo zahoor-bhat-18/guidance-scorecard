@@ -75,7 +75,7 @@ export function cleanEmail(raw) {
   return email;
 }
 
-/* Each address follows up to this many companies on each product, while the
+/* Each address follows up to this many companies in all, across every product, while the
    products are free and in test (owner's decision, 28 Oct 2026). The owner's
    own list is set by the whois workflow and is not limited. */
 export const MAX_COMPANIES = 5;
