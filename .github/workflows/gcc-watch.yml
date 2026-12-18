@@ -11,6 +11,11 @@ name: gcc-watch
 #                     results email for one code, to that one address
 #   workflow_dispatch by hand: a test to TEST_EMAIL, or a run for given codes
 #
+# Each scheduled run also catches up: anyone owed results from the last 30 days
+# (a filing that could not be read in time, a failed send) is sent them,
+# subject "Missed: ". To see what is owed without sending anything, fire
+# gcc-check with client_payload {"mode": "owed"}.
+#
 # The run log is public. The send script prints counts, never addresses.
 
 on:
@@ -120,7 +125,7 @@ jobs:
           # A dry run prints the statement tables it read (company figures only).
           IFRS_DEBUG: ${{ inputs.dry && '1' || '' }}
         run: |
-          node scripts/send.mjs ${{ inputs.dry && '--dry' || (inputs.test && '--test' || (inputs.resend && format('--resend={0}', inputs.resend) || '')) }} "${{ github.event.client_payload.symbols || inputs.symbols }}"
+          node scripts/send.mjs ${{ github.event.client_payload.mode == 'owed' && '--owed' || '' }} ${{ inputs.dry && '--dry' || (inputs.test && '--test' || (inputs.resend && format('--resend={0}', inputs.resend) || '')) }} "${{ github.event.client_payload.symbols || inputs.symbols }}"
       - uses: actions/upload-artifact@v4
         # Dry and test runs only: a resend goes to real subscribers, and its copies would carry their unsubscribe
         # links. This repo is public, so its artifacts can be downloaded by anyone.

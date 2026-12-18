@@ -17,10 +17,19 @@ name: release-watch
 # The run log is public. The send script prints counts, never addresses.
 #
 # NO pull_request trigger, for the reason given in send.yml.
+#
+# THE CATCH-UP CHECK runs here too, every six hours (send.mjs --catchup): any
+# subscriber who followed a company before its latest earnings release and has
+# no record of getting the email is sent it now, subject "Missed: ", up to 30
+# days late. To test it, fire a repository_dispatch "release-watch-catchup"
+# with client_payload {"mode": "dry"} (list what is owed, send nothing) or
+# {"mode": "test", "tickers": "AAPL"} (a "Missed:" email to TEST_EMAIL only).
 
 on:
+  schedule:
+    - cron: "41 */6 * * *"
   repository_dispatch:
-    types: [release-watch]
+    types: [release-watch, release-watch-catchup]
   workflow_dispatch:
     inputs:
       tickers:
@@ -45,13 +54,14 @@ permissions:
 # The same release can be dispatched twice in a second (see send.yml). The
 # second run waits, then finds the release marked as sent and does nothing.
 concurrency:
-  group: release-watch-${{ github.event.client_payload.tickers || inputs.tickers }}
+  group: ${{ (github.event_name == 'schedule' || github.event.action == 'release-watch-catchup') && 'release-watch-catchup' || format('release-watch-{0}', github.event.client_payload.tickers || inputs.tickers) }}
   cancel-in-progress: false
 
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A catch-up may build several emails in one run.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event.action == 'release-watch-catchup') && 50 || 20 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,8 +93,21 @@ jobs:
           # Test sends, and anything the check holds, go here.
           TEST_EMAIL: ${{ secrets.TEST_EMAIL || vars.TEST_EMAIL }}
           ALERT_TO: ${{ secrets.TEST_EMAIL || vars.TEST_EMAIL }}
+          CATCHUP: ${{ (github.event_name == 'schedule' || github.event.action == 'release-watch-catchup') && '1' || '' }}
+          MODE: ${{ github.event.client_payload.mode }}
+          # Only letters, digits, dots, dashes and commas reach the command line.
+          TICKERS: ${{ github.event.client_payload.tickers || inputs.tickers }}
         run: |
-          node scripts/send.mjs ${{ inputs.dry && '--dry' || (inputs.test && '--test' || '') }} ${{ inputs.force && '--force' || '' }} "${{ github.event.client_payload.tickers || inputs.tickers }}"
+          T=$(printf '%s' "$TICKERS" | tr -cd 'A-Za-z0-9.,-')
+          if [ -n "$CATCHUP" ]; then
+            case "$MODE" in
+              dry) node scripts/send.mjs --catchup --dry ;;
+              test) node scripts/send.mjs --catchup --test "$T" ;;
+              *) node scripts/send.mjs --catchup ;;
+            esac
+          else
+            node scripts/send.mjs ${{ inputs.dry && '--dry' || (inputs.test && '--test' || '') }} ${{ inputs.force && '--force' || '' }} "$T"
+          fi
 
       # A dry run's emails and what the checks took out, to read before anything is sent.
       - uses: actions/upload-artifact@v4
