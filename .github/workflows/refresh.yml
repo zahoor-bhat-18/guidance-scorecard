@@ -25,6 +25,10 @@ on:
         description: "Only list the records that are behind; build nothing (free)"
         type: boolean
         default: true
+      limit:
+        description: "Most companies to rebuild this run (blank means 30)"
+        required: false
+        default: ""
 
 # Shares the backfill's group, so the two never run together and drop each
 # other's saved answers.
@@ -53,6 +57,8 @@ jobs:
 
       - name: Find the records that are behind
         id: stale
+        env:
+          MAX_PER_RUN: ${{ inputs.limit }}
         run: |
           node scripts/stale.mjs | tee out-stale.log
           echo "tickers=$(cat out/stale.txt)" >> "$GITHUB_OUTPUT"
