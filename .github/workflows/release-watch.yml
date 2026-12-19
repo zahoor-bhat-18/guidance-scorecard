@@ -82,7 +82,8 @@ jobs:
         env:
           SEC_USER_AGENT: "Flows for Finance hello@flowsforfinance.com"
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.FLOWS_RESEND_KEY || secrets.RESEND_API_KEY }}
+          RW_EMAIL_FROM: ${{ secrets.FLOWS_RESEND_KEY && 'Release Watch <earnings@flowsforfinance.com>' || 'Release Watch <earnings@zahoorbhat.com>' }}
           UNSUB_SECRET: ${{ secrets.UNSUB_SECRET }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

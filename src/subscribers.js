@@ -261,7 +261,10 @@ export async function unsubscribeUrl(env, site, email, product) {
  * ------------------------------------------------------------------ */
 
 export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub, from }) {
-  if (!env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set on the Worker.");
+  // FLOWS_RESEND_KEY may send from flowsforfinance.com; the older key only from zahoorbhat.com. The sender follows the key.
+  const key = env.FLOWS_RESEND_KEY || env.RESEND_API_KEY;
+  const sender = env.FLOWS_RESEND_KEY ? "guidance@flowsforfinance.com" : (env.EMAIL_FROM || "guidance@zahoorbhat.com");
+  if (!key) throw new Error("RESEND_API_KEY is not set on the Worker.");
 
   const headers = {};
   // List-Unsubscribe WITHOUT List-Unsubscribe-Post, deliberately. With the
@@ -274,10 +277,10 @@ export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + env.RESEND_API_KEY,
+      Authorization: "Bearer " + key,
     },
     body: JSON.stringify({
-      from: (from || "Guidance Scorecard") + " <" + (env.EMAIL_FROM || "guidance@zahoorbhat.com") + ">",
+      from: (from || "Guidance Scorecard") + " <" + sender + ">",
       // Replies go to the address that already routes to a real inbox.
       //
       // Cloudflare Email Routing needs a rule per address and a verified

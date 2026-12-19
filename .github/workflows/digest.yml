@@ -35,7 +35,8 @@ jobs:
       - name: Send the list
         working-directory: rw
         env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.FLOWS_RESEND_KEY || secrets.RESEND_API_KEY }}
+          RW_EMAIL_FROM: ${{ secrets.FLOWS_RESEND_KEY && 'Release Watch <earnings@flowsforfinance.com>' || 'Release Watch <earnings@zahoorbhat.com>' }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}

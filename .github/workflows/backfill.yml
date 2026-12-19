@@ -167,13 +167,13 @@ jobs:
         if: always()
         env:
           REQUESTED: ${{ github.event.client_payload.tickers }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.FLOWS_RESEND_KEY || secrets.RESEND_API_KEY }}
           UNSUB_SECRET: ${{ secrets.UNSUB_SECRET }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}
           SITE_URL: "https://flowsforfinance.com"
-          EMAIL_FROM: "guidance@zahoorbhat.com"
+          EMAIL_FROM: ${{ secrets.FLOWS_RESEND_KEY && 'guidance@flowsforfinance.com' || 'guidance@zahoorbhat.com' }}
           REPLY_TO: "hello@flowsforfinance.com"
           POSTAL_ADDRESS: ${{ vars.POSTAL_ADDRESS }}
         run: |
