@@ -277,7 +277,7 @@ export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub
       Authorization: "Bearer " + env.RESEND_API_KEY,
     },
     body: JSON.stringify({
-      from: (from || "Guidance Scorecard") + " <" + (env.EMAIL_FROM || "guidance@flowsforfinance.com") + ">",
+      from: (from || "Guidance Scorecard") + " <" + (env.EMAIL_FROM || "guidance@zahoorbhat.com") + ">",
       // Replies go to the address that already routes to a real inbox.
       //
       // Cloudflare Email Routing needs a rule per address and a verified

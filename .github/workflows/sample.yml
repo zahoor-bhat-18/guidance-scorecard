@@ -52,7 +52,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}
       SITE_URL: "https://flowsforfinance.com"
-      EMAIL_FROM: "guidance@flowsforfinance.com"
+      EMAIL_FROM: "guidance@zahoorbhat.com"
       REPLY_TO: "hello@flowsforfinance.com"
       POSTAL_ADDRESS: ${{ vars.POSTAL_ADDRESS }}
     steps:
@@ -109,7 +109,7 @@ jobs:
         working-directory: fw
         env:
           EDGAR_UA: "Flows for Finance hello@flowsforfinance.com"
-          EMAIL_FROM: "Filing Watch <filings@flowsforfinance.com>"
+          EMAIL_FROM: "Filing Watch <filings@zahoorbhat.com>"
           EMAIL_REPLY_TO: "hello@flowsforfinance.com"
           SHARED_UNSUB_SECRET: ${{ secrets.UNSUB_SECRET }}
           SAMPLE: "1"

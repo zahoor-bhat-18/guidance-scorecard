@@ -107,7 +107,7 @@ async function sendMail(to, mail, unsub) {
       Authorization: "Bearer " + process.env.RESEND_API_KEY,
     },
     body: JSON.stringify({
-      from: "Guidance Scorecard <" + (process.env.EMAIL_FROM || "guidance@flowsforfinance.com") + ">",
+      from: "Guidance Scorecard <" + (process.env.EMAIL_FROM || "guidance@zahoorbhat.com") + ">",
       reply_to: [process.env.REPLY_TO || "hello@flowsforfinance.com"],
       to: [to],
       subject: mail.subject,

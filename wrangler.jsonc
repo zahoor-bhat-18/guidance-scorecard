@@ -62,7 +62,7 @@
   "vars": {
     "SEC_USER_AGENT": "Flows for Finance hello@flowsforfinance.com",
     "GITHUB_REPO": "zahoor-bhat-18/guidance-scorecard",
-    "EMAIL_FROM": "guidance@flowsforfinance.com",
+    "EMAIL_FROM": "guidance@zahoorbhat.com",
     // Replies land here, because hello@ already has a routing rule and a
     // verified destination. Sending from guidance@ and replying to hello@
     // means no new Email Routing rule is needed at all.
