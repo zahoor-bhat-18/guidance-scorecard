@@ -82,7 +82,7 @@ for (const [email, v] of rows) {
    "Already gone" and a broken one "not valid". The owner's own link is only
    opened (GET), which shows the confirm page and changes nothing. */
 if (process.env.UNSUB_SECRET) {
-  const SITE = (process.env.SITE_URL || "https://zahoorbhat.com").replace(/\/$/, "");
+  const SITE = (process.env.SITE_URL || "https://flowsforfinance.com").replace(/\/$/, "");
   const sign = async (value) => {
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(process.env.UNSUB_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
@@ -90,7 +90,7 @@ if (process.env.UNSUB_SECRET) {
   };
   const link = async (email, p) => SITE + "/unsubscribe?e=" + encodeURIComponent(email) + "&s=" + (await sign(email)) + (p ? "&p=" + p : "");
   const verdict = (html) => /not valid/i.test(html) ? "LINK NOT VALID" : /Already gone/i.test(html) ? "valid (address not on list)" : /<h1>Leave/i.test(html) ? "valid (confirm page shown)" : /Removed/i.test(html) ? "REMOVED?!" : "unexpected: " + html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 120);
-  const fake = "unsub-check@zahoorbhat.com";
+  const fake = "unsub-check@flowsforfinance.com";
   console.log("\nUnsubscribe links, signed with this repository's secret:");
   for (const p of ["guidance", "earnings", "filings", ""]) {
     const u = await link(fake, p);

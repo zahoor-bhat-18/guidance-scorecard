@@ -387,7 +387,7 @@ export function renderPreview(record, opts = {}) {
   t.push("Minutes after the release, Release Watch says whether the results came in above, within or below this guide.");
   t.push("");
   t.push("Thanks,");
-  t.push("Zahoor · Guidance Scorecard · hello@zahoorbhat.com");
+  t.push("Zahoor · Flows for Finance · hello@flowsforfinance.com");
   if (opts.unsubscribeUrl) { t.push(""); t.push("Unsubscribe: " + opts.unsubscribeUrl); }
 
   const h = [];
@@ -448,7 +448,7 @@ export function renderPreview(record, opts = {}) {
   notes.push("Minutes after the release, Release Watch says whether the results came in above, within or below this guide.");
   h.push('<div style="padding:12px 30px 0;font-size:12px;color:' + SOFT + ';">' + notes.map(esc).join("<br>") + "</div>");
   h.push('<div style="padding:16px 30px 20px;font-size:12px;line-height:1.5;color:' + SOFT + ";border-top:1px solid " + LINE + ';margin-top:14px;">'
-    + "Thanks,<br>Zahoor · Guidance Scorecard · hello@zahoorbhat.com<br><br>"
+    + "Thanks,<br>Zahoor · Flows for Finance · hello@flowsforfinance.com<br><br>"
     + "Every figure is read from the company's own filings on EDGAR."
     + (opts.unsubscribeUrl ? '<br><br><a href="' + esc(opts.unsubscribeUrl) + '" style="color:' + SOFT + ';">Unsubscribe</a>' : "")
     + (opts.postalAddress ? " · " + esc(opts.postalAddress) : "")
@@ -475,12 +475,12 @@ export function renderNoGuidePreview(record, opts = {}) {
     "It gives no numeric guidance in its filings - we read its last " + n + " earnings releases - so there is no guide to set the results against.",
     "Minutes after the release, Release Watch sends what changed. Filing Watch follows when the 10-Q reaches the SEC.",
   ];
-  const t = [company + " (" + record.ticker + ") · preview", "", ...body, "", "Thanks,", "Zahoor · Guidance Scorecard · hello@zahoorbhat.com"];
+  const t = [company + " (" + record.ticker + ") · preview", "", ...body, "", "Thanks,", "Zahoor · Flows for Finance · hello@flowsforfinance.com"];
   if (opts.unsubscribeUrl) { t.push(""); t.push("Unsubscribe: " + opts.unsubscribeUrl); }
   const h = '<div style="margin:0;padding:20px 0;background:' + PAGE + ';"><div style="max-width:616px;margin:0 auto;background:#ffffff;font-family:' + SANS + ";color:" + INK + ';font-size:15px;line-height:1.5;padding:22px;">'
     + '<div style="font-size:13px;color:' + SOFT + ';">' + esc(company + " (" + record.ticker + ") · preview") + "</div>"
     + body.map((x) => "<p>" + esc(x) + "</p>").join("")
-    + '<div style="font-size:12px;color:' + SOFT + ';border-top:1px solid ' + LINE + ';padding-top:12px;margin-top:14px;">Thanks,<br>Zahoor · Guidance Scorecard · hello@zahoorbhat.com'
+    + '<div style="font-size:12px;color:' + SOFT + ';border-top:1px solid ' + LINE + ';padding-top:12px;margin-top:14px;">Thanks,<br>Zahoor · Flows for Finance · hello@flowsforfinance.com'
     + (opts.unsubscribeUrl ? '<br><br><a href="' + esc(opts.unsubscribeUrl) + '" style="color:' + SOFT + ';">Unsubscribe</a>' : "")
     + (opts.postalAddress ? " · " + esc(opts.postalAddress) : "") + "</div></div></div>";
   return { subject, text: t.join("\n"), html: h };

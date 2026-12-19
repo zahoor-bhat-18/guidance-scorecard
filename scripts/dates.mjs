@@ -63,9 +63,9 @@ function cells(line) {
    read, and a date counts only when it sits next to words about quarterly
    results, is in the next 45 days, and is within 14 days of the calendars
    (a guard against reading some other date on the page). */
-const UA = process.env.SEC_USER_AGENT || "guidance-scorecard (zahoorbhat.com)";
+const UA = process.env.SEC_USER_AGENT || "guidance-scorecard (flowsforfinance.com)";
 /* Says who is asking; never posing as a browser (owner's rule). A site that refuses this is left alone. */
-const BROWSER = { "User-Agent": "Mozilla/5.0 (compatible; zahoorbhat.com research; hello@zahoorbhat.com)", Accept: "text/html,application/json;q=0.9,*/*;q=0.8" };
+const BROWSER = { "User-Agent": "Mozilla/5.0 (compatible; flowsforfinance.com research; hello@flowsforfinance.com)", Accept: "text/html,application/json;q=0.9,*/*;q=0.8" };
 const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
 let cikMap = null;
 async function cikOf(t) {
@@ -309,7 +309,7 @@ async function main() {
   for (let i = 0; i <= 21; i++) {
     const d = new Date(Date.now() + i * 86400000).toISOString().slice(0, 10);
     try {
-      const rr = await fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + d, { headers: { "User-Agent": "Mozilla/5.0 (compatible; zahoorbhat.com earnings calendar)", Accept: "application/json" } });
+      const rr = await fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + d, { headers: { "User-Agent": "Mozilla/5.0 (compatible; flowsforfinance.com earnings calendar)", Accept: "application/json" } });
       if (!rr.ok) continue;
       const rows = (((await rr.json()) || {}).data || {}).rows || [];
       for (const row of rows) {

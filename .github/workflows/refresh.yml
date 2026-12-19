@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      SEC_USER_AGENT: "Zahoor Bhat hello@zahoorbhat.com"
+      SEC_USER_AGENT: "Flows for Finance hello@flowsforfinance.com"
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       KV_NAMESPACE_ID: ae1f3bc993714a41973b9fd4492ff641

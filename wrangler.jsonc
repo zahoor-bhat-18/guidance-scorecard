@@ -58,17 +58,16 @@
   // Not sensitive, so they live here where a deploy cannot remove them.
   //
   // SEC refuses any request without a real name and address in the user agent.
-  // EMAIL_FROM must match a domain verified in Resend - zahoorbhat.com already
-  // is, from the other product, so a new local part needs no new warm-up.
+  // EMAIL_FROM must match a domain verified in Resend (flowsforfinance.com, 19 Dec 2026).
   "vars": {
-    "SEC_USER_AGENT": "Zahoor Bhat hello@zahoorbhat.com",
+    "SEC_USER_AGENT": "Flows for Finance hello@flowsforfinance.com",
     "GITHUB_REPO": "zahoor-bhat-18/guidance-scorecard",
-    "EMAIL_FROM": "guidance@zahoorbhat.com",
+    "EMAIL_FROM": "guidance@flowsforfinance.com",
     // Replies land here, because hello@ already has a routing rule and a
     // verified destination. Sending from guidance@ and replying to hello@
     // means no new Email Routing rule is needed at all.
-    "REPLY_TO": "hello@zahoorbhat.com",
-    "SITE_URL": "https://zahoorbhat.com",
+    "REPLY_TO": "hello@flowsforfinance.com",
+    "SITE_URL": "https://flowsforfinance.com",
     "POSTAL_ADDRESS": "Goosu Pulwama Kashmir 192301"
   },
 

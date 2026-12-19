@@ -50,9 +50,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}
-          SITE_URL: "https://zahoorbhat.com"
-          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
-          REPLY_TO: ${{ vars.REPLY_TO }}
+          SITE_URL: "https://flowsforfinance.com"
+          EMAIL_FROM: "guidance@flowsforfinance.com"
+          REPLY_TO: "hello@flowsforfinance.com"
           POSTAL_ADDRESS: ${{ vars.POSTAL_ADDRESS }}
           TEST_EMAIL: ${{ secrets.TEST_EMAIL || vars.TEST_EMAIL }}
         run: |

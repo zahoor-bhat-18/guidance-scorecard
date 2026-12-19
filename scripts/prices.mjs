@@ -34,7 +34,7 @@ async function daily(ticker, full) {
    quarters). Alpha Vantage's closes win where both have a day. Stooq was
    tried first and now refuses scripts. */
 /* Says who is asking; never posing as a browser (owner's rule). A site that refuses this is left alone. */
-const BROWSER = { "User-Agent": "Mozilla/5.0 (compatible; zahoorbhat.com research; hello@zahoorbhat.com)", Accept: "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" };
+const BROWSER = { "User-Agent": "Mozilla/5.0 (compatible; flowsforfinance.com research; hello@flowsforfinance.com)", Accept: "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" };
 async function nasdaq(ticker, from) {
   const to = new Date().toISOString().slice(0, 10);
   const r = await fetch("https://api.nasdaq.com/api/quote/" + encodeURIComponent(ticker.replace(/\./g, "/")) + "/historical?assetclass=stocks&fromdate=" + from + "&todate=" + to + "&limit=9999", { headers: BROWSER });

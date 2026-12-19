@@ -277,7 +277,7 @@ export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub
       Authorization: "Bearer " + env.RESEND_API_KEY,
     },
     body: JSON.stringify({
-      from: (from || "Guidance Scorecard") + " <" + (env.EMAIL_FROM || "guidance@zahoorbhat.com") + ">",
+      from: (from || "Guidance Scorecard") + " <" + (env.EMAIL_FROM || "guidance@flowsforfinance.com") + ">",
       // Replies go to the address that already routes to a real inbox.
       //
       // Cloudflare Email Routing needs a rule per address and a verified
@@ -288,7 +288,7 @@ export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub
       //
       // A research product where replies vanish is a bad look, and replies are
       // also what builds sending reputation fastest.
-      reply_to: [env.REPLY_TO || "hello@zahoorbhat.com"],
+      reply_to: [env.REPLY_TO || "hello@flowsforfinance.com"],
       to: [to],
       subject,
       html,
@@ -334,7 +334,7 @@ export function confirmationEmail(tickers, link, postal, products = ["guidance"]
     "If it was not you, ignore this. Nothing is stored until the link is clicked, and",
     "this one expires in 48 hours.",
     "",
-    "Questions: just reply, or write to hello@zahoorbhat.com.",
+    "Questions: just reply, or write to hello@flowsforfinance.com.",
     postal ? "\n" + postal : "",
   ].join("\n");
 
@@ -347,7 +347,7 @@ export function confirmationEmail(tickers, link, postal, products = ["guidance"]
     '<p style="margin:20px 0 0;color:#3E5248;font-size:15px;">When a company reports, you get one email per product you picked.</p>',
     per.map((x) => '<p style="margin:8px 0 0;color:#3E5248;font-size:15px;">' + x + '</p>').join(""),
     '<p style="margin:18px 0 0;color:#5B7166;font-size:13px;">If it was not you, ignore this. Nothing is stored until the link is clicked, and this one expires in 48 hours.</p>',
-    '<p style="margin:18px 0 0;color:#5B7166;font-size:13px;">Questions: just reply, or write to <a href="mailto:hello@zahoorbhat.com" style="color:#5B7166;">hello@zahoorbhat.com</a>.</p>',
+    '<p style="margin:18px 0 0;color:#5B7166;font-size:13px;">Questions: just reply, or write to <a href="mailto:hello@flowsforfinance.com" style="color:#5B7166;">hello@flowsforfinance.com</a>.</p>',
     postal ? '<p style="margin:16px 0 0;color:#5B7166;font-size:12px;">' + postal + '</p>' : "",
     "</div></div>",
   ].join("\n");
@@ -370,7 +370,7 @@ function gccConfirmationEmail(codes, link, postal) {
     "",
     "Didn't sign up? Ignore this email. Nothing is saved unless you confirm, and the link expires in 48 hours.",
     "",
-    "Questions: just reply, or write to hello@zahoorbhat.com.",
+    "Questions: just reply, or write to hello@flowsforfinance.com.",
     postal ? "\n" + postal : "",
   ].join("\n");
   const p = (x, style) => '<p style="margin:' + (style || "18px 0 0;") + '">' + x + "</p>";
@@ -383,7 +383,7 @@ function gccConfirmationEmail(codes, link, postal) {
     '<p style="margin:20px 0 0;"><a href="' + link + '" style="background:#16281F;color:#F1F0EA;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;">Confirm subscription</a></p>',
     '<p style="margin:20px 0 0;color:#3E5248;font-size:15px;">Once you confirm, a sample built from ' + first + "'s latest results arrives within a few minutes. After that you get one email each time a company you follow posts its quarterly or annual results: the quarter against a year ago and last quarter, margins, recent quarters, and the company's own reasons for the changes.</p>",
     '<p style="margin:18px 0 0;color:#5B7166;font-size:13px;">Didn\'t sign up? Ignore this email. Nothing is saved unless you confirm, and the link expires in 48 hours.</p>',
-    '<p style="margin:18px 0 0;color:#5B7166;font-size:13px;">Questions: just reply, or write to <a href="mailto:hello@zahoorbhat.com" style="color:#5B7166;">hello@zahoorbhat.com</a>.</p>',
+    '<p style="margin:18px 0 0;color:#5B7166;font-size:13px;">Questions: just reply, or write to <a href="mailto:hello@flowsforfinance.com" style="color:#5B7166;">hello@flowsforfinance.com</a>.</p>',
     postal ? '<p style="margin:16px 0 0;color:#5B7166;font-size:12px;">' + postal + "</p>" : "",
     "</div></div>",
   ].join("\n");

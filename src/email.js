@@ -2230,7 +2230,7 @@ function renderQuiet(view, opts, company, metrics, sec, quiet, subject, scored) 
     t.push("");
   }
   t.push("Thanks,");
-  t.push("Zahoor \u00b7 Guidance Scorecard \u00b7 hello@zahoorbhat.com");
+  t.push("Zahoor \u00b7 Flows for Finance \u00b7 hello@flowsforfinance.com");
   t.push("");
   t.push("Every figure is read from the company's own filings on EDGAR. A guide is only");
   t.push("scored against the same period, on the same basis. Nothing here is a forecast.");
@@ -2323,7 +2323,7 @@ function renderQuiet(view, opts, company, metrics, sec, quiet, subject, scored) 
   }
 
   h.push('<div style="padding:16px 22px 20px;font-size:12px;line-height:1.5;color:' + SOFT + ';border-top:1px solid ' + LINE + ';margin-top:14px;">'
-    + 'Thanks,<br>Zahoor \u00b7 Guidance Scorecard \u00b7 hello@zahoorbhat.com<br><br>'
+    + 'Thanks,<br>Zahoor \u00b7 Flows for Finance \u00b7 hello@flowsforfinance.com<br><br>'
     + 'Questions, or something that looks wrong: reply to this. Every figure is read from the company\'s own filings on EDGAR. '
     + 'A guide is only scored against the same period, on the same basis. Nothing here is a forecast.'
     + (opts.unsubscribeUrl ? '<br><br><a href="' + esc(opts.unsubscribeUrl) + '" style="color:' + SOFT + ';">Unsubscribe</a>' : '')
@@ -2345,7 +2345,7 @@ export function renderEmail(view, options) {
   const alsoRows = belowBarRows(belowBar, view.annual);
   const anyNote = metrics.some((g) => g.hasNote);
   const anyFlag = metrics.some((g) => g.hasFlag);
-  const site = opts.siteUrl || "https://zahoorbhat.com";
+  const site = opts.siteUrl || "https://flowsforfinance.com";
   const moreLine = others.length || sec.otherMoves
     ? (others.length ? others.length + " more guided " + (others.length === 1 ? "measure" : "measures") : "")
       + (others.length && sec.otherMoves ? " and " : "")
@@ -2434,10 +2434,10 @@ export function renderEmail(view, options) {
   }
 
   t.push("Thanks,");
-  t.push("Zahoor · Guidance Scorecard · hello@zahoorbhat.com");
+  t.push("Zahoor · Flows for Finance · hello@flowsforfinance.com");
   t.push("");
   t.push("Questions, or something that looks wrong: reply to this, or write to");
-  t.push("hello@zahoorbhat.com.");
+  t.push("hello@flowsforfinance.com.");
   t.push("");
   t.push("Every figure is read from the company's own filings on EDGAR.");
   t.push("Guidance comes from the earnings release; results from the release that");
@@ -2625,10 +2625,10 @@ export function renderEmail(view, options) {
       + esc(moreLine.charAt(0).toUpperCase() + moreLine.slice(1)) + '</p>');
   }
 
-  h.push('<p style="margin-top:26px;font-size:15px;line-height:1.6;">Thanks,<br>Zahoor · Guidance Scorecard · hello@zahoorbhat.com</p>');
+  h.push('<p style="margin-top:26px;font-size:15px;line-height:1.6;">Thanks,<br>Zahoor · Flows for Finance · hello@flowsforfinance.com</p>');
   h.push('<p style="margin-top:26px;padding-top:14px;border-top:1px solid ' + LINE + ';font-size:13px;color:' + SOFT + ';line-height:1.6;">'
     + 'Questions, or something that looks wrong: reply to this, or write to '
-    + '<a href="mailto:hello@zahoorbhat.com" style="color:' + SOFT + ';">hello@zahoorbhat.com</a>. '
+    + '<a href="mailto:hello@flowsforfinance.com" style="color:' + SOFT + ';">hello@flowsforfinance.com</a>. '
     + 'Every figure is read from the company\'s own filings on EDGAR. Guidance comes from the'
     + ' earnings release; results from the release that reported the period, or from the'
     + ' company\'s tagged annual filings where a measure is guided once a year. A guide is'
@@ -2702,7 +2702,7 @@ export function renderNothingToScore(input, options) {
   if (link) { t.push(""); t.push("The release on EDGAR: " + link); }
   t.push("");
   t.push("Thanks,");
-  t.push("Zahoor · Guidance Scorecard · hello@zahoorbhat.com");
+  t.push("Zahoor · Flows for Finance · hello@flowsforfinance.com");
   if (o.unsubscribeUrl) { t.push(""); t.push("Unsubscribe: " + o.unsubscribeUrl); }
 
   /* The same look as the full email: the grey "nothing to score" hero, the
@@ -2731,7 +2731,7 @@ export function renderNothingToScore(input, options) {
   }
   h.push('<p style="margin:22px 0 0;font-size:14px;color:' + SOFT + ';">' + esc(why) + '</p>');
   if (link) h.push('<p style="margin:14px 0 0;font-size:15px;"><a href="' + esc(link) + '" style="color:' + GREEN + ';font-weight:600;">Read the release on EDGAR</a></p>');
-  h.push('<p style="margin-top:26px;font-size:15px;line-height:1.6;">Thanks,<br>Zahoor · Guidance Scorecard · hello@zahoorbhat.com</p>');
+  h.push('<p style="margin-top:26px;font-size:15px;line-height:1.6;">Thanks,<br>Zahoor · Flows for Finance · hello@flowsforfinance.com</p>');
   if (o.unsubscribeUrl) {
     h.push('<p style="margin-top:14px;font-size:12px;color:' + SOFT + ';"><a href="' + esc(o.unsubscribeUrl)
       + '" style="color:' + SOFT + ';">Unsubscribe</a>' + (o.postalAddress ? ' · ' + esc(o.postalAddress) : '') + '</p>');

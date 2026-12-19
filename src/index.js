@@ -1115,7 +1115,7 @@ export default {
         const site = env.SITE_URL || url.origin;
         const mail = confirmationEmail(known, confirmUrl(site, token), env.POSTAL_ADDRESS, products);
 
-        await send(env, { to: email, ...mail, from: products.length === 1 ? PRODUCT_NAMES[products[0]] : "Zahoor Bhat" });
+        await send(env, { to: email, ...mail, from: products.length === 1 ? PRODUCT_NAMES[products[0]] : "Flows for Finance" });
 
         return json({
           ok: true,
@@ -1263,7 +1263,7 @@ export default {
               : "")
           + (req.failed.length
               ? para("<b>Guidance Scorecard</b>, " + names(req.failed) + ": we could not start the setup just now. Sign up again in a few"
-                + " minutes, or write to hello@zahoorbhat.com.")
+                + " minutes, or write to hello@flowsforfinance.com.")
               : "")
           + (sample.sent
               ? para("A sample of each email, built from the latest filings of " + picks.join(" and ") + ", is on its way: "

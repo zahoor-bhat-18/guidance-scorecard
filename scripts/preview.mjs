@@ -18,7 +18,7 @@ import { renderPreview, renderNoGuidePreview } from "../src/preview.js";
 const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID;
 const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
 const KV_ID = process.env.KV_NAMESPACE_ID;
-const SITE = process.env.SITE_URL || "https://zahoorbhat.com";
+const SITE = process.env.SITE_URL || "https://flowsforfinance.com";
 
 /* THE DAY BEFORE (the product structure, 17 Oct 2026). A preview goes the
    evening before the company reports, on the date stored by scripts/dates.mjs
@@ -61,8 +61,8 @@ async function sendMail(to, mail, unsub) {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.RESEND_API_KEY },
     body: JSON.stringify({
-      from: "Guidance Scorecard <" + (process.env.EMAIL_FROM || "guidance@zahoorbhat.com") + ">",
-      reply_to: [process.env.REPLY_TO || "hello@zahoorbhat.com"],
+      from: "Guidance Scorecard <" + (process.env.EMAIL_FROM || "guidance@flowsforfinance.com") + ">",
+      reply_to: [process.env.REPLY_TO || "hello@flowsforfinance.com"],
       to: [to],
       subject: mail.subject,
       html: mail.html,

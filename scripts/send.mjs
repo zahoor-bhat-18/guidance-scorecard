@@ -40,7 +40,7 @@ const env = {
 const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID;
 const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
 const KV_ID = process.env.KV_NAMESPACE_ID;
-const SITE = process.env.SITE_URL || "https://zahoorbhat.com";
+const SITE = process.env.SITE_URL || "https://flowsforfinance.com";
 
 /* KV over the REST API. Actions has no Worker bindings, and shelling out to
    wrangler for every read would be slower and harder to see when it fails. */
@@ -107,8 +107,8 @@ async function sendMail(to, mail, unsub) {
       Authorization: "Bearer " + process.env.RESEND_API_KEY,
     },
     body: JSON.stringify({
-      from: "Guidance Scorecard <" + (process.env.EMAIL_FROM || "guidance@zahoorbhat.com") + ">",
-      reply_to: [process.env.REPLY_TO || "hello@zahoorbhat.com"],
+      from: "Guidance Scorecard <" + (process.env.EMAIL_FROM || "guidance@flowsforfinance.com") + ">",
+      reply_to: [process.env.REPLY_TO || "hello@flowsforfinance.com"],
       to: [to],
       subject: mail.subject,
       html: mail.html,

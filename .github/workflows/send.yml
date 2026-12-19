@@ -52,16 +52,16 @@ jobs:
 
       - name: Score the release and send
         env:
-          SEC_USER_AGENT: "Zahoor Bhat hello@zahoorbhat.com"
+          SEC_USER_AGENT: "Flows for Finance hello@flowsforfinance.com"
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           UNSUB_SECRET: ${{ secrets.UNSUB_SECRET }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}
-          SITE_URL: "https://zahoorbhat.com"
-          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
-          REPLY_TO: ${{ vars.REPLY_TO }}
+          SITE_URL: "https://flowsforfinance.com"
+          EMAIL_FROM: "guidance@flowsforfinance.com"
+          REPLY_TO: "hello@flowsforfinance.com"
           POSTAL_ADDRESS: ${{ vars.POSTAL_ADDRESS }}
           # Only read on a test run. The address lives in a repository variable
           # rather than in the script, because this repository is public.
