@@ -2459,8 +2459,9 @@ export function rateFromEquates(g) {
   if (!(lo <= hi)) return null;
   const label = /growth|increase|decline|change/i.test(String(g.metric_as_written || ""))
     ? String(g.metric_as_written) : String(g.metric_as_written || "") + " growth";
-  return { ...g, metric_as_written: label, unit: "percent", shape: "growth_range", low: lo, high: hi, value: null,
-    from_words: words, numbers_verified: true, equates_from: g.metric_as_written };
+  // Uber: "18% to 22% YoY on a constant currency basis" keeps its basis on the label.
+  return qualifierFromQuote({ ...g, metric_as_written: label, unit: "percent", shape: "growth_range", low: lo, high: hi, value: null,
+    from_words: words, numbers_verified: true, equates_from: g.metric_as_written });
 }
 
 /**
