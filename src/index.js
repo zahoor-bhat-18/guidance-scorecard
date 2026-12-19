@@ -568,10 +568,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Everything lives on zahoorbhat.com. If the old guidance subdomain still
+    // Everything lives on flowsforfinance.com (zahoorbhat.com redirects there). If the old guidance subdomain still
     // reaches this Worker, its pages answer "Not found"; links in emails
     // already sent (/api, /confirm, /unsubscribe) keep working.
-    if (url.hostname !== "zahoorbhat.com" && !url.hostname.endsWith(".workers.dev") && request.method === "GET"
+    if (url.hostname !== "flowsforfinance.com" && url.hostname !== "zahoorbhat.com" && !url.hostname.endsWith(".workers.dev") && request.method === "GET"
         && !/^\/(?:api\/|confirm|unsubscribe|__health|sec$)/.test(url.pathname)) {
       return new Response("Not found.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
@@ -897,7 +897,7 @@ export default {
      * means the page never has to be edited to change it.
      */
     if (url.pathname === "/api/turnstile") {
-      // The widget "zahoorbhat subscribe" (hostname zahoorbhat.com). Public by
+      // The widget "zahoorbhat subscribe" (hostnames flowsforfinance.com and zahoorbhat.com). Public by
       // design; written here so an old dashboard value cannot shadow it. The
       // matching TURNSTILE_SECRET is a Worker secret.
       return json({ siteKey: "0x4AAAAAAFWRt2FlczxmLL3x" });

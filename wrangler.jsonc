@@ -25,8 +25,17 @@
   // name, and the failure is silent at both ends.
   "routes": [
     // The shared signup and the product pages on the main site. The rest of
-    // zahoorbhat.com stays the portfolio site (Cloudflare Pages); only these
+    // flowsforfinance.com is the "studio" Worker (static site); only these
     // paths come to this Worker.
+    { "pattern": "flowsforfinance.com/subscribe*", "zone_name": "flowsforfinance.com" },
+    { "pattern": "flowsforfinance.com/guidance*", "zone_name": "flowsforfinance.com" },
+    { "pattern": "flowsforfinance.com/gcc*", "zone_name": "flowsforfinance.com" },
+    { "pattern": "flowsforfinance.com/api/*", "zone_name": "flowsforfinance.com" },
+    { "pattern": "flowsforfinance.com/confirm*", "zone_name": "flowsforfinance.com" },
+    { "pattern": "flowsforfinance.com/unsubscribe*", "zone_name": "flowsforfinance.com" },
+    // The old address. Its pages are redirected to the new one before they get
+    // here (redirect rules on the zone), but /confirm, /unsubscribe and /api in
+    // emails already sent still come to this Worker and must keep working.
     { "pattern": "zahoorbhat.com/subscribe*", "zone_name": "zahoorbhat.com" },
     { "pattern": "zahoorbhat.com/guidance*", "zone_name": "zahoorbhat.com" },
     { "pattern": "zahoorbhat.com/gcc*", "zone_name": "zahoorbhat.com" },
