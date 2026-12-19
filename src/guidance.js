@@ -1142,10 +1142,29 @@ function recoverReaffirmed(g) {
  * time it names it, and the label has dropped the word, the word goes back.
  */
 const QUALIFIER = "organic|comparable|adjusted|core|underlying|constant[- ]currency";
+/* The word can also come AFTER the figure. Philip Morris: "Net revenue growth
+   of 7% to 8.5% on an organic basis" was labelled "Net revenue growth" and
+   scored against reported growth (10.7% in 2023, with Swedish Match added):
+   a 2.7-point beat that never happened. Uber guides bookings growth "on a
+   constant currency basis" the same way. Only a growth figure, and only when
+   the words follow that guide's own top figure directly. */
+function basisAfterFigure(g, quote) {
+  if (!/percent/i.test(String(g.unit || "")) && !/^growth_/.test(String(g.shape || ""))) return "";
+  if (/USD/.test(String(g.unit || ""))) return "";
+  const top = [g.high, g.value, g.low].find((x) => typeof x === "number");
+  if (typeof top !== "number") return "";
+  const n = String(Math.abs(top)).replace(".", "\\.") + (Number.isInteger(top) ? "(?:\\.0+)?" : "0*");
+  const m = new RegExp("(?<![\\d.])" + n + "\\)?\\s*(?:%|percent)\\)?(?:\\s+(?:yoy|y/y|year[- ]over[- ]year|growth|increase|decline))*\\s*,?\\s*" +
+    "(?:on an? (organic|comparable|underlying|constant[- ]currency) basis|in (constant currenc)(?:y|ies)|(organically)\\b)", "i").exec(quote);
+  if (!m) return "";
+  return m[2] ? "constant currency" : m[3] ? "organic" : m[1].toLowerCase().replace(/-/g, " ");
+}
 export function qualifierFromQuote(g) {
   const label = String((g && g.metric_as_written) || "").trim();
   const quote = String((g && g.quote) || "");
-  if (!label || !quote || new RegExp("\\b(" + QUALIFIER + "|non-?gaap|gaap|reported)\\b", "i").test(label)) return g;
+  if (!label || !quote || new RegExp("\\b(" + QUALIFIER + "|non-?gaap|gaap|reported)\\b|\\(cc\\)", "i").test(label)) return g;
+  const after = basisAfterFigure(g, quote);
+  if (after) return { ...g, metric_as_written: after + " " + label, label_was: label };
   const bare = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   const all = quote.match(new RegExp("\\b" + bare + "\\b", "gi")) || [];
   const withIt = Array.from(quote.matchAll(new RegExp("\\b(" + QUALIFIER + ")\\s+" + bare + "\\b", "gi")));
