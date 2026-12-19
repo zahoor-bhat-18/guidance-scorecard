@@ -23,6 +23,7 @@
  * Nothing is scored or stored yet.
  */
 
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { proxy, json, secJson } from "./sec.js";
 import { factsFor, resolveCik, companyCalendar } from "./xbrl.js";
 import { earningsReleases, guidanceFrom, readFiling, refineCalendar } from "./guidance.js";
@@ -557,6 +558,25 @@ async function requestSamples(env, email, earnings, guidance, filings = []) {
   if (!r.ok) return { sent: 0, failed: true };
   await env.CACHE.put(day, String(used + n), { expirationTtl: 2 * 24 * 60 * 60 });
   return { sent: n, ...want };
+}
+
+/**
+ * For our own Workers only (a service binding; no web address reaches it). The Agent Red connector asks it to send
+ * a sign-in code. The wording is fixed here, so a caller can choose the address and the code and nothing else.
+ */
+export class Mailer extends WorkerEntrypoint {
+  async signInCode(to, code, minutes) {
+    if (!/^\d{6}$/.test(String(code)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to))) throw new Error("Bad request");
+    const m = Number(minutes) || 10;
+    const text = ["Your Flows for Finance code is " + code + ".", "", "Type it into the page you opened from Claude. It works for " + m + " minutes.", "", "If you didn't ask for it, ignore this email; nobody can sign in without the code.", "", "Flows for Finance", "hello@flowsforfinance.com"].join("\n");
+    const html = '<div style="background:#F4F1E8;padding:28px 0;"><div style="max-width:480px;margin:0 auto;padding:0 22px;font-family:Georgia,serif;color:#16281F;font-size:16px;line-height:1.6;">'
+      + '<div style="font-weight:bold;color:#0F5A3C;">Flows for Finance</div><p style="margin:20px 0 8px;">Your code to connect Agent Red:</p>'
+      + '<div style="font-family:ui-monospace,Menlo,monospace;font-size:32px;letter-spacing:.2em;margin:0 0 12px;">' + code + "</div>"
+      + '<p style="margin:0 0 14px;">Type it into the page you opened from Claude. It works for ' + m + " minutes.</p>"
+      + '<p style="margin:0;color:#5B7166;font-size:14px;">If you didn\'t ask for it, ignore this email; nobody can sign in without the code.</p></div></div>';
+    await send(this.env, { to, subject: code + " is your Flows for Finance code", html, text, from: "Flows for Finance", address: "hello@flowsforfinance.com" });
+    return true;
+  }
 }
 
 export default {

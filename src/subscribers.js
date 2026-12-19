@@ -260,10 +260,10 @@ export async function unsubscribeUrl(env, site, email, product) {
  * Sending
  * ------------------------------------------------------------------ */
 
-export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub, from }) {
+export async function send(env, { to, subject, html, text, unsubscribeUrl: unsub, from, address }) {
   // FLOWS_RESEND_KEY may send from flowsforfinance.com; the older key only from zahoorbhat.com. The sender follows the key.
   const key = env.FLOWS_RESEND_KEY || env.RESEND_API_KEY;
-  const sender = env.FLOWS_RESEND_KEY ? "guidance@flowsforfinance.com" : (env.EMAIL_FROM || "guidance@zahoorbhat.com");
+  const sender = env.FLOWS_RESEND_KEY ? (address || "guidance@flowsforfinance.com") : (env.EMAIL_FROM || "guidance@zahoorbhat.com");
   if (!key) throw new Error("RESEND_API_KEY is not set on the Worker.");
 
   const headers = {};
