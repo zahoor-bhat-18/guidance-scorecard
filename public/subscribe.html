@@ -147,6 +147,7 @@
   ol.picked .gs{display:block;font:400 12.5px/1.4 "Inter",sans-serif;margin-top:3px}
   ol.picked .gs.ok{color:#1F8A5C}
   ol.picked .gs.no{color:#8A6D2B}
+  ol.picked .gs.new{color:#5B7166}
   .others a{color:#1F8A5C}
 </style>
 </head>
@@ -292,10 +293,10 @@
     const gsNote = (t) => {
       if (!records || !gsOn()) return "";
       const has = records.has(t), ok = records.get(t);
-      const text = !has ? "Guidance Scorecard: not read yet; we read it after you confirm"
+      const text = !has ? "Guidance Scorecard: we read its releases once you confirm"
         : ok ? "Guidance Scorecard: scored"
         : "Guidance Scorecard: little guidance in its filed releases (often given on the call)";
-      return '<span class="gs ' + (has && ok ? "ok" : "no") + '">' + esc(text) + "</span>";
+      return '<span class="gs ' + (has ? ok ? "ok" : "no" : "new") + '">' + esc(text) + "</span>";
     };
     document.querySelectorAll("input[name=product]").forEach((b) => b.addEventListener("change", () => renderPicked()));
 
