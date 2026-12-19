@@ -1164,7 +1164,7 @@ export function qualifierFromQuote(g) {
   const quote = String((g && g.quote) || "");
   if (!label || !quote || new RegExp("\\b(" + QUALIFIER + "|non-?gaap|gaap|reported)\\b|\\(cc\\)", "i").test(label)) return g;
   const after = basisAfterFigure(g, quote);
-  if (after) return { ...g, metric_as_written: after + " " + label, label_was: label };
+  if (after) return { ...g, metric_as_written: after + " " + label.replace(/^([A-Z])(?=[a-z])/, (c) => (/^(Gross Bookings|Trips|MAPCs?)\b/.test(label) ? c : c.toLowerCase())), label_was: label };
   const bare = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   const all = quote.match(new RegExp("\\b" + bare + "\\b", "gi")) || [];
   const withIt = Array.from(quote.matchAll(new RegExp("\\b(" + QUALIFIER + ")\\s+" + bare + "\\b", "gi")));
