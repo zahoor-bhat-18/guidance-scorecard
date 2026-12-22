@@ -142,6 +142,14 @@
   a:focus-visible{outline:2px solid #1F8A5C;outline-offset:3px}
 
   @media (min-width:720px){ .row{grid-template-columns:200px 1fr;gap:28px;align-items:start} }
+  /* Laptops: side by side */
+  @media (min-width:1000px){
+    .wrap,.nav-in{max-width:1168px}
+    .wrap{display:grid;grid-template-columns:minmax(0,1fr) 560px;column-gap:64px;align-items:start}
+    .wrap > *{grid-column:1/-1}
+    .wrap > header{grid-column:1;grid-row:1}
+    .wrap > .card{grid-column:2;grid-row:1;margin-top:64px}
+  }
 </style>
 </head>
 

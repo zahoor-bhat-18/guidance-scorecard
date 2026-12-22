@@ -160,6 +160,15 @@
   ol.picked .gs.ok{color:#1F8A5C}
   ol.picked .gs.no{color:#8A6D2B}
   .others a{color:#1F8A5C}
+  /* Laptops: side by side */
+  @media (min-width:1000px){
+    .wrap,.nav-in{max-width:1168px}
+    .wrap{display:grid;grid-template-columns:minmax(0,1fr) 560px;column-gap:64px;align-items:start}
+    .wrap > *{grid-column:1/-1}
+    .wrap > header{grid-column:1;grid-row:1}
+    .wrap > #follow{grid-column:2;grid-row:1;padding-top:64px !important}
+    .capture{margin-top:0;max-width:none}
+  }
 </style>
 </head>
 <body>
