@@ -566,6 +566,17 @@ async function requestSamples(env, email, earnings, guidance, filings = []) {
  * a sign-in code. The wording is fixed here, so a caller can choose the address and the code and nothing else.
  */
 export class Mailer extends WorkerEntrypoint {
+  /* To the owner's own public address only: how much of the AI budget is used. The caller gives the figures, not the words. */
+  async budgetNote(used, budget, out) {
+    const u = "$" + Number(used).toFixed(2), b = "$" + Math.round(Number(budget));
+    if (!/^\$\d+\.\d\d$/.test(u) || !/^\$\d+$/.test(b)) throw new Error("Bad request");
+    const lines = out
+      ? ["Workflows and Agent Red have used " + u + " of the " + b + " AI budget, so new runs are now paused, on the site and in Claude. Visitors see \"paused for now\". The subscriber emails are not affected.", "To start them again, ask Claude to raise the budget."]
+      : ["Workflows and Agent Red have used " + u + " of the " + b + " AI budget. At " + b + " new runs pause, on the site and in Claude. The subscriber emails are not affected.", "To keep them running, ask Claude to raise the budget."];
+    const html = '<div style="background:#F4F1E8;padding:28px 0;"><div style="max-width:480px;margin:0 auto;padding:0 22px;font-family:Georgia,serif;color:#16281F;font-size:16px;line-height:1.6;"><div style="font-weight:bold;color:#0F5A3C;">Flows for Finance</div>' + lines.map((l) => '<p style="margin:18px 0 0;">' + l + "</p>").join("") + "</div></div>";
+    await send(this.env, { to: "hello@flowsforfinance.com", subject: out ? "Flows for Finance: the AI budget is used up" : "Flows for Finance: " + u + " of the " + b + " AI budget is used", html, text: lines.join("\n\n"), from: "Flows for Finance", address: "hello@flowsforfinance.com" });
+    return true;
+  }
   async signInCode(to, code, minutes) {
     if (!/^\d{6}$/.test(String(code)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to))) throw new Error("Bad request");
     const m = Number(minutes) || 10;
