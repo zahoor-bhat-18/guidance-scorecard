@@ -23,6 +23,7 @@
  * Nothing is scored or stored yet.
  */
 
+import { connector, CONNECTOR_PATH } from "./connector.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { proxy, json, secJson } from "./sec.js";
 import { factsFor, resolveCik, companyCalendar } from "./xbrl.js";
@@ -609,6 +610,7 @@ const OWN_USE = new Set(["/sec", "/api/facts", "/api/releases", "/api/guidance",
 
 async function handle(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === CONNECTOR_PATH) return connector(request, env); // the Guidance Scorecard inside Claude
     if (OWN_USE.has(url.pathname) && (!env.POLL_KEY || (request.headers.get("x-key") || url.searchParams.get("key")) !== env.POLL_KEY)) return json({ error: "Not found." }, 404);
 
     // Everything lives on flowsforfinance.com (zahoorbhat.com redirects there). If the old guidance subdomain still
