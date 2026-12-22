@@ -365,3 +365,5 @@ Owner: "rely on company website first and then third party websites."
 
 ## 23 Oct 2026
 - prices.yml / scripts/prices.mjs: daily closes (Alpha Vantage, ALPHAVANTAGE_KEY) for followed tickers into KV prices:<T>, at most 24 a day; "--dump T..." prints what is stored. Used by Release Watch's stock-on-earnings-day table. Free licence is non-commercial: replace before charging.
+
+**22 Dec 2026:** /sec, /api/facts, releases, guidance, actuals, period, text, check and summary need the poll key (header x-key). Some call a paid model and were open to anyone. record, records and preview stay open: one stored read each.

@@ -586,7 +586,30 @@ export default {
   },
 
   async fetch(request, env, ctx) {
+    return secured(await handle(request, env, ctx));
+  },
+};
+
+/* Every page and answer goes out with these: https only, not shown inside another site, scripts only from here and
+   the human check. */
+const HEADERS = {
+  "Strict-Transport-Security": "max-age=31536000", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests",
+};
+function secured(res) {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
+/* For looking into something, not for visitors. Some of these call a paid AI model and they were open to anyone until
+   22 Dec 2026, so they need the poll key, sent as the header "x-key" (or ?key=). */
+const OWN_USE = new Set(["/sec", "/api/facts", "/api/releases", "/api/guidance", "/api/actuals", "/api/period", "/api/text", "/api/check", "/api/summary"]);
+
+async function handle(request, env, ctx) {
     const url = new URL(request.url);
+    if (OWN_USE.has(url.pathname) && (!env.POLL_KEY || (request.headers.get("x-key") || url.searchParams.get("key")) !== env.POLL_KEY)) return json({ error: "Not found." }, 404);
 
     // Everything lives on flowsforfinance.com (zahoorbhat.com redirects there). If the old guidance subdomain still
     // reaches this Worker, its pages answer "Not found"; links in emails
@@ -1387,5 +1410,4 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  },
-};
+}
