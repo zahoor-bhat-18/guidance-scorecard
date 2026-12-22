@@ -356,15 +356,17 @@ export async function listRecords(env) {
   const listed = await env.CACHE.list({ prefix: PREFIX });
   const out = [];
 
-  for (const key of listed.keys) {
-    const ticker = key.name.slice(PREFIX.length);
-    let record = null;
-    try {
-      record = await readRecord(env, ticker);
-    } catch (e) {
-      out.push({ ticker, error: e.message });
-      continue;
-    }
+  // Read twenty at a time: one after another, 82 records took ten seconds.
+  const read = [];
+  for (let i = 0; i < listed.keys.length; i += 20) {
+    read.push(...await Promise.all(listed.keys.slice(i, i + 20).map(async (key) => {
+      const ticker = key.name.slice(PREFIX.length);
+      try { return { ticker, record: await readRecord(env, ticker) }; } catch (e) { return { ticker, error: e.message }; }
+    })));
+  }
+
+  for (const { ticker, record, error } of read) {
+    if (error) { out.push({ ticker, error }); continue; }
     if (!record) continue;
 
     const comparable = (record.pairs || []).filter((p) => p.comparable && p.score);
