@@ -16,7 +16,7 @@
 import { readFiling, textBesideRelease, MAX_CHARS } from "./guidance.js";
 import { resolvePeriod, periodReportedBy, periodIsClosedBy } from "./period.js";
 
-const MODEL = "deepseek-chat";
+const MODEL = "deepseek-flash"; // thinking is turned off in the call
 const ENDPOINT = "https://api.deepseek.com/chat/completions";
 
 /* ------------------------------------------------------------------ *
@@ -435,6 +435,7 @@ async function askDeepSeek(env, user) {
     },
     body: JSON.stringify({
       model: MODEL,
+      thinking: { type: "disabled" },
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [

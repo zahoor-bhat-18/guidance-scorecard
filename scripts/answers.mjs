@@ -41,7 +41,10 @@ const MODEL_HOST = "https://api.deepseek.com/";
 let originalFetch = null;
 
 function fingerprint(body) {
-  return createHash("sha256").update(String(body || "")).digest("hex");
+  // The model was called deepseek-chat until 22 Dec 2026; deepseek-flash with thinking off is the same model under its
+  // current name. Answers saved before then stay good: without this every one would be asked, and paid for, again.
+  const asBefore = String(body || "").replace(/^\{"model":"deepseek-flash","thinking":\{"type":"disabled"\},/, '{"model":"deepseek-chat",');
+  return createHash("sha256").update(asBefore).digest("hex");
 }
 
 /* The same test the two callModel functions apply: the reply's content, with

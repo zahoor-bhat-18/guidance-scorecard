@@ -13,7 +13,7 @@ import { secJson, fetchDoc } from "./sec.js";
 import { resolvePeriod, conventionFromText, periodIsClosedBy } from "./period.js";
 import { metricKey } from "./metrics.js";
 
-const MODEL = "deepseek-chat";
+const MODEL = "deepseek-flash"; // thinking is turned off in the calls
 const ENDPOINT = "https://api.deepseek.com/chat/completions";
 export const MAX_CHARS = 80000;
 
@@ -1563,6 +1563,7 @@ async function callModel(env, text) {
     },
     body: JSON.stringify({
       model: MODEL,
+      thinking: { type: "disabled" },
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
@@ -2351,6 +2352,7 @@ async function scopeByModel(env, guides, accession) {
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.DEEPSEEK_API_KEY },
       body: JSON.stringify({
         model: MODEL,
+        thinking: { type: "disabled" },
         temperature: 0,
         response_format: { type: "json_object" },
         messages: [
