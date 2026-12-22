@@ -568,11 +568,11 @@ export class Mailer extends WorkerEntrypoint {
   async signInCode(to, code, minutes) {
     if (!/^\d{6}$/.test(String(code)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to))) throw new Error("Bad request");
     const m = Number(minutes) || 10;
-    const text = ["Your Flows for Finance code is " + code + ".", "", "Type it into the page you opened from Claude. It works for " + m + " minutes.", "", "If you didn't ask for it, ignore this email; nobody can sign in without the code.", "", "Flows for Finance", "hello@flowsforfinance.com"].join("\n");
+    const text = ["Your Flows for Finance code is " + code + ".", "", "Type it into the page that asked for it. It works for " + m + " minutes.", "", "If you didn't ask for it, ignore this email; nobody can sign in without the code.", "", "Flows for Finance", "hello@flowsforfinance.com"].join("\n");
     const html = '<div style="background:#F4F1E8;padding:28px 0;"><div style="max-width:480px;margin:0 auto;padding:0 22px;font-family:Georgia,serif;color:#16281F;font-size:16px;line-height:1.6;">'
-      + '<div style="font-weight:bold;color:#0F5A3C;">Flows for Finance</div><p style="margin:20px 0 8px;">Your code to connect Agent Red:</p>'
+      + '<div style="font-weight:bold;color:#0F5A3C;">Flows for Finance</div><p style="margin:20px 0 8px;">Your sign-in code:</p>'
       + '<div style="font-family:ui-monospace,Menlo,monospace;font-size:32px;letter-spacing:.2em;margin:0 0 12px;">' + code + "</div>"
-      + '<p style="margin:0 0 14px;">Type it into the page you opened from Claude. It works for ' + m + " minutes.</p>"
+      + '<p style="margin:0 0 14px;">Type it into the page that asked for it. It works for ' + m + " minutes.</p>"
       + '<p style="margin:0;color:#5B7166;font-size:14px;">If you didn\'t ask for it, ignore this email; nobody can sign in without the code.</p></div></div>';
     await send(this.env, { to, subject: code + " is your Flows for Finance code", html, text, from: "Flows for Finance", address: "hello@flowsforfinance.com" });
     return true;
