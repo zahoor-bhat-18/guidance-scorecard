@@ -18,8 +18,29 @@ async function fiscalYearEnd(env, cik) {
   const subs = await secJson(env, "https://data.sec.gov/submissions/CIK" + cik + ".json");
   const raw = String(subs.fiscalYearEnd || "").replace(/[^0-9]/g, "");
   const name = subs.name || "";
-  if (!/^\d{4}$/.test(raw)) return { month: 12, day: 31, name };
-  return { month: parseInt(raw.slice(0, 2), 10), day: parseInt(raw.slice(2), 10), name };
+  const said = /^\d{4}$/.test(raw) ? { month: parseInt(raw.slice(0, 2), 10), day: parseInt(raw.slice(2), 10) } : { month: 12, day: 31 };
+  return { ...(yearEndFiled(subs) || said), name };
+}
+
+/**
+ * The year end of the last annual report, where SEC's own field disagrees.
+ *
+ * SEC's "fiscalYearEnd" is typed in when a company registers and is not always
+ * put right: newcomers show 12/31 while their annual reports end
+ * in April. A 52/53-week year moves the date by a week either way, so only a
+ * difference of more than twenty days counts.
+ */
+export function yearEndFiled(subs) {
+  const r = (subs.filings && subs.filings.recent) || {}, raw = String(subs.fiscalYearEnd || "");
+  const i = (r.form || []).indexOf("10-K"), end = i >= 0 ? String((r.reportDate || [])[i] || "") : "";
+  if (!/^\d{4}-\d\d-\d\d$/.test(end)) return null;
+  const month = Number(end.slice(5, 7)), day = Number(end.slice(8, 10));
+  const dayOf = (m, d) => Date.UTC(2025, m - 1, d) / 86400000;
+  if (/^\d{4}$/.test(raw)) {
+    const gap = Math.abs(dayOf(month, day) - dayOf(Number(raw.slice(0, 2)), Number(raw.slice(2))));
+    if (Math.min(gap, 365 - gap) <= 20) return null;
+  }
+  return { month, day };
 }
 
 /**
@@ -77,21 +98,16 @@ const MONTHS = {
  * A 10-Q cover page carries the same two fields and is used if no 10-K is to
  * hand.
  */
-async function latestAnnualFiling(env, cik) {
+async function coverFilings(env, cik) {
   const subs = await secJson(env, "https://data.sec.gov/submissions/CIK" + cik + ".json");
   const r = (subs.filings && subs.filings.recent) || {};
   const forms = r.form || [];
 
-  let fallback = null;
-  for (let i = 0; i < forms.length; i++) {
-    if (forms[i] === "10-K") {
-      return { accession: r.accessionNumber[i], form: "10-K", filed: r.filingDate[i] };
-    }
-    if (!fallback && forms[i] === "10-Q") {
-      fallback = { accession: r.accessionNumber[i], form: "10-Q", filed: r.filingDate[i] };
-    }
-  }
-  return fallback;
+  // The last 10-K, then the last 10-Q, then the 10-K before: IBEX's 2026 cover
+  // leaves the fiscal year out, and its other reports give it.
+  const at = (form, n) => forms.map((f, i) => (f === form ? i : -1)).filter((i) => i >= 0)[n];
+  return [at("10-K", 0), at("10-Q", 0), at("10-K", 1)].filter((i) => i !== undefined)
+    .map((i) => ({ accession: r.accessionNumber[i], form: forms[i], filed: r.filingDate[i] }));
 }
 
 /* R1.htm is a rendered table. Rows out, cells spaced, tags gone - enough to
@@ -107,11 +123,16 @@ function coverPageText(html) {
 }
 
 async function focusFromCoverPage(env, cik, fye) {
-  const filing = await latestAnnualFiling(env, cik);
-  if (!filing) {
-    return { offset: null, evidence: [{ rejected: "no 10-K or 10-Q found in the submissions index" }] };
+  const filings = await coverFilings(env, cik), evidence = [];
+  for (const filing of filings) {
+    const got = await focusOfCover(env, cik, fye, filing);
+    evidence.push(...got.evidence);
+    if (got.offset !== null) return { offset: got.offset, evidence };
   }
+  return { offset: null, evidence: evidence.length ? evidence : [{ rejected: "no 10-K or 10-Q found in the submissions index" }] };
+}
 
+async function focusOfCover(env, cik, fye, filing) {
   const noDash = filing.accession.replace(/-/g, "");
   const base = "https://www.sec.gov/Archives/edgar/data/" + Number(cik) + "/" + noDash;
 
@@ -175,7 +196,9 @@ async function focusFromCoverPage(env, cik, fye) {
    Autodesk, which is why it is labelled and reported. */
 function assumeFromMonth(fye) {
   if (fye.month === 12) return { offset: 0, source: "calendar year end" };
-  return { offset: fye.month <= 6 ? 1 : 0, source: "assumed from the year end month" };
+  // Retailers closing in January or February name the year by its start; a year
+  // ending from March to June is named by its end (Microsoft, McKesson, IBEX).
+  return { offset: fye.month <= 2 ? 1 : 0, source: "assumed from the year end month" };
 }
 
 /**
@@ -278,9 +301,14 @@ export async function factsFor(env, cik, calendar) {
   const labelOffset = cal.labelOffset;
 
   const out = {};
+  // The newest period in the company's file: a tag that stops long before it has been dropped for another.
+  let newest = "";
+  for (const concept of Object.values(CONCEPTS).flat()) for (const list of Object.values((us[concept] || {}).units || {})) for (const f of list) if (f.start && f.end > newest && (f.form === "10-Q" || f.form === "10-K")) newest = f.end;
 
   for (const [metric, concepts] of Object.entries(CONCEPTS)) {
+    let reached = "";
     for (const concept of concepts) {
+      const before = new Set(Object.keys(out));
       const node = us[concept];
       if (!node || !node.units) continue;
 
@@ -310,11 +338,16 @@ export async function factsFor(env, cik, calendar) {
           // Keep the EARLIEST filing of a period. XBRL carries every
           // restatement, and a figure restated two years later is not what
           // management was judged against at the time.
+          // A later tag in the list only fills periods the earlier ones left empty.
+          if (before.has(key)) continue;
           const held = out[key];
           if (!held || rec.filed < held.filed) out[key] = rec;
+          if (rec.end > reached) reached = rec.end;
         }
       }
-      if (Object.keys(out).some((k) => k.startsWith(metric + "|"))) break;
+      // RBC, Phreesia, Insulet and others reported revenue under one tag for years and then another.
+      // Stopping at the first tag with any figure in it left them with no revenue since the change.
+      if (reached && (Date.parse(newest) - Date.parse(reached)) / 86400000 <= 200) break;
     }
   }
 
@@ -329,6 +362,7 @@ export async function factsFor(env, cik, calendar) {
       const q = [1, 2, 3].map((n) => out[`${metric}|${year}Q${n}`]);
       if (q.some((x) => !x)) continue;
       const fy = out[key];
+      if (q.some((x) => x.concept !== fy.concept)) continue; // two definitions do not subtract
       const q4key = `${metric}|${year}Q4`;
       if (out[q4key]) continue;
       out[q4key] = {
