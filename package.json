@@ -5,6 +5,7 @@
   "type": "module",
   "description": "How management guidance has compared to what was delivered, read from SEC filings.",
   "scripts": {
+    "test": "node --test test/score.test.mjs",
     "backfill": "node scripts/backfill.mjs"
   }
 }

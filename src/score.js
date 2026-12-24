@@ -317,8 +317,101 @@ export function boundOf(pair) {
   return null;
 }
 
+/* ------------------------------------------------------------------ *
+ * Before scoring: like against like
+ * ------------------------------------------------------------------ */
+
+const numbersIn = (guide) => ["low", "high", "value"].map((k) => (guide || {})[k]).filter((x) => typeof x === "number" && x !== 0);
+const isMoney = (unit) => /^USD/.test(String(unit || ""));
+
+/**
+ * The result put on the guide's own terms, or the pair refused.
+ *
+ * Here, not in pairing.js, because every path scores through this file: the
+ * email, a backfill, and a stored record scored again. All five were found on
+ * 24 Dec 2026 by checking every stored pair (see test/score.test.mjs).
+ *
+ * Returns { actual } to score with, or { why } when there is no fair comparison.
+ * `misread` means the GUIDE is not one for this measure and period, so it is
+ * not listed as unanswered either: the company never gave it.
+ */
+function onTheSameTerms(pair) {
+  const label = String(pair.metric_as_written || "");
+  const said = String(pair.guide_quote || "");
+  const quote = String(pair.quote || "");
+  const nums = numbersIn(pair.guide);
+  const actual = pair.actual;
+  if (!nums.length || typeof actual !== "number") return { actual };
+
+  /* SEVERAL YEARS TOGETHER. Constellation projected "cumulative ... free cash
+     flow of over $5 billion" across three years; it was read as fiscal 2026's
+     and set against one year's $1.8bn. */
+  if (isMoney(pair.unit) && /\bcumulative(ly)?\b/i.test(said)) {
+    return { misread: true, why: "The guide is a total for several years, so it was not scored against one." };
+  }
+
+  /* THE ADJUSTED GUIDE UNDER THE GAAP LABEL. Centene reaffirmed adjusted EPS
+     above $6.80; it was stored as GAAP EPS and scored a miss against $6.31.
+     Only when the label says GAAP and the guide's sentence names adjusted and
+     never GAAP. */
+  const bare = (s) => s.replace(/non-?\s?gaap/gi, " ");
+  if (/\bgaap\b/i.test(bare(label)) && !/non-?\s?gaap/i.test(label)
+    && /\badjusted\b|non-?\s?gaap/i.test(said) && !/\bgaap\b/i.test(bare(said))) {
+    return { misread: true, why: "The guide is for the adjusted figure, not the GAAP one it was filed under." };
+  }
+
+  /* "TOTAL" OF WHAT? Carnival's capital expenditure table ends in a row
+     labelled "Total", and the result came back as total revenues. A label that
+     names no measure is scored only when the result's line names the measure.
+     An annual result (annual.js) is a tagged fact looked up by its measure, and
+     carries the guide's own line as its quote, so its measure is known. */
+  if (quote !== said && /^\W*(sub)?total\W*(\(\w\)\W*)?$/i.test(label)) {
+    const family = { capex: /capital|capex|property/i, revenue: /revenue|sales/i }[pair.metric];
+    if (!family || !family.test(quote)) {
+      return { why: "The guide's row is labelled only \"Total\", and the figure found does not say it is the same total." };
+    }
+  }
+
+  const mid = nums.reduce((a, b) => a + b, 0) / nums.length;
+  const ratio = Math.abs(actual / mid);
+
+  /* A VOLUME IN THOUSANDS AGAINST A GUIDE IN MILLIONS. ConocoPhillips guides
+     production at "2.29 to 2.32 million barrels" a day and reports 2,302
+     thousand. Money is handled in pairing.js; a volume carries no unit there.
+     Needs the word "million" (or MMBOE) beside the guide's figure, and the
+     result printed with its thousands separator. */
+  if (!isMoney(pair.unit) && pair.unit !== "percent" && ratio >= 300 && ratio <= 3000) {
+    const last = String(Math.abs(nums[nums.length - 1])).replace(".", "\\.");
+    const inMillions = new RegExp("(^|[^\\d.])" + last + "0*\\s*(million|MM[A-Z]|mm[a-z])").test(said);
+    if (inMillions && quote.includes(Math.round(Math.abs(actual)).toLocaleString("en-US"))) {
+      return { actual: Number((actual / 1000).toFixed(6)), note: "reported in thousands; compared in millions, as guided" };
+    }
+  }
+
+  /* ONE SIGN FOR AN OUTFLOW OR A LOSS. A cost of 1,185 is guided as "($1,100)"
+     by one company and "$250" beside a reported "(244.6)" by another. The sizes
+     are the figures; the brackets are house style. Never for a measure that can
+     truly be either - earnings, income, cash flow - nor for a guided loss that
+     came out a profit, which is a real change of sign. */
+  if (isMoney(pair.unit) && pair.unit !== "USD per share" && mid * actual < 0 && ratio >= 0.4 && ratio <= 2.5
+    && nums.every((x) => x * mid > 0) && !/income|earnings|profit|\beps\b|margin|growth|\brate\b|cash flow|\(loss\)/i.test(label)) {
+    const outflow = /expense|\bcosts?\b|capital (expenditure|spending)|capex|depreciation|amortization|charges?\b/i.test(label);
+    const loss = /\bloss(es)?\b/i.test(label) && mid > 0;
+    if (outflow || loss) return { actual: -actual, note: "printed with the opposite sign; compared by size" };
+  }
+
+  return { actual };
+}
+
 export function scorePair(pair, originalGuide) {
   if (!pair || !pair.comparable) return pair;
+
+  const terms = onTheSameTerms(pair);
+  if (terms.why) {
+    const { score, ...rest } = pair;
+    return { ...rest, comparable: false, why: terms.why, ...(terms.misread ? { misread_guide: true } : {}) };
+  }
+  if (terms.note) pair = { ...pair, actual: terms.actual, actual_scaled: terms.note };
 
   const actual = pair.actual;
   let low = pair.guide ? pair.guide.low : null;

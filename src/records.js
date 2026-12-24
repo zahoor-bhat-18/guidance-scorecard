@@ -62,6 +62,8 @@ function unansweredOf(record) {
     if (!p.guide_period) continue;
     // Not a gap: the period was still running when the next release came.
     if (p.open_at_answer) continue;
+    // Not a guide for this measure and period at all (see score.js).
+    if (p.misread_guide) continue;
 
     /* EVERY GUIDE, whatever the reason it could not be answered.
      *
