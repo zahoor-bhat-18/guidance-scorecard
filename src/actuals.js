@@ -15,6 +15,7 @@
 
 import { readFiling, textBesideRelease, MAX_CHARS } from "./guidance.js";
 import { resolvePeriod, periodReportedBy, periodIsClosedBy } from "./period.js";
+import { guidedFrom, sameBase } from "./score.js";
 
 const MODEL = "deepseek-flash"; // thinking is turned off in the call
 const ENDPOINT = "https://api.deepseek.com/chat/completions";
@@ -995,11 +996,18 @@ async function recheckAdjusted(env, requests, actuals, adjustedFor, text, releas
 function guideIsGaap(req, a) {
   const label = String(req.metric_as_written || "");
   if (/\b(reported|gaap)\b/i.test(label) && !/non-?gaap|adjusted|comparable/i.test(label)) return true;
-  const m = String(req.guideQuote || "").match(/compared\s+(?:to|with)\s+\$\s?(\d[\d,]*\.?\d*)/i);
-  if (m && a && typeof a.value === "number") {
-    const prior = Number(m[1].replace(/,/g, ""));
+  const said = String(req.guideQuote || "");
+  const prior = guidedFrom(said);
+  if (prior !== null && a && typeof a.value === "number") {
     const nums = (String(a.quote || "").replace(/,/g, "").match(/\d+\.?\d*/g) || []).map(Number);
-    if (nums.length >= 2 && !nums.some((x) => Math.abs(x - prior) < 0.0051)) return true;
+    if (nums.length >= 2 && !nums.some((x) => sameBase(x, prior))) return true;
+  }
+  /* Plain revenues in dollars, or a line that opens with "Adjusted" under a
+     label that hides it: score.js will not score these on an adjusted figure
+     (UnitedHealth, Netflix, 24 Dec 2026), so the GAAP one is asked for. */
+  if (a && !markers(label + " " + said).adjusted && !/\bcomparable\b/i.test(label + " " + said)) {
+    if (req.metric === "revenue" && /^USD (?:m|b)illions$/.test(String(req.unit || "")) && /\badjusted\b/i.test(String(a.found_as || ""))) return true;
+    if (/^\W*adjusted\b/i.test(String(a.quote || "")) && !markers(String(a.found_as || "")).adjusted) return true;
   }
   return false;
 }
@@ -1056,8 +1064,9 @@ async function recheckGaap(env, requests, actuals, text, release, cal) {
     const cand = toActual(again[j], byId.get(j) || {}, release, cal);
     const where = String(cand.found_as || "") + " " + String(cand.section || "") + " " + String(cand.quote || "").slice(0, 80);
     const stillAdjusted = markers(where).adjusted || /\bcomparable\b/i.test(where);
-    const m = String(requests[i].guideQuote || "").match(/compared\s+(?:to|with)\s+\$\s?(\d[\d,]*\.?\d*)/i);
-    const priorOk = !m || numberInQuote(Number(m[1].replace(/,/g, "")), String(cand.quote || "").replace(/,/g, ""));
+    const prior = guidedFrom(requests[i].guideQuote);
+    const shown = (String(cand.quote || "").replace(/,/g, "").match(/\d+\.?\d*/g) || []).map(Number);
+    const priorOk = prior === null || shown.some((x) => sameBase(x, prior));
     const ok = cand.value !== null && !stillAdjusted && !cand.unit_mismatch && !cand.period_open
       && Boolean(cand.period) && (!requests[i].guidePeriod || cand.period === requests[i].guidePeriod) && priorOk;
     const before = actuals[i];

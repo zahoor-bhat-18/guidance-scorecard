@@ -372,6 +372,49 @@ function onTheSameTerms(pair) {
     }
   }
 
+  const found = String(pair.actual_found_as || "");
+  const own = quote !== said;   // an annual result carries the guide's own line (see above)
+
+  /* A GUIDE THAT LEAVES A NAMED THING OUT. Pfizer guided 9% to 11% growth
+     "excluding revenues from Comirnaty and Paxlovid" and was scored a miss on
+     total growth of 7% (like for like it was 12%); Enphase guided gross margin
+     "before net IRA benefit" and the result includes it. Only a named thing -
+     a product, a deal, a law - and only when neither the guide's sentence says
+     "with" it nor the result's line mentions it. */
+  const left = said.match(/\b(?:excluding|before)\s+(?:both\s+)?(?:the\s+)?(?:(?:net\s+)?(?:impacts?|effects?|benefits?)\s+(?:of|from)|revenues?\s+(?:from|of)|sales\s+(?:from|of)|net)\s+([^.;]{2,120})/);
+  if (left && own) {
+    const names = (left[1].split(/,\s+(?=[A-Z][a-z]+ (?:continues|expects|now|is|has)\b)/)[0].match(/\b[A-Z][A-Za-z]{2,}\b/g) || [])
+      .filter((w) => !/^(GAAP|FX|USD|The|Company|Foreign|Currency|January|February|March|April|May|June|July|August|September|October|November|December)$/.test(w));
+    const line = found + " " + quote + " " + String((pair.answer && pair.answer.section) || "");
+    const included = names.some((w) => new RegExp("\\bwith (?:the )?(?:net )?" + w).test(said));
+    if (names.length && !included && !names.some((w) => line.includes(w))) {
+      return { why: "The guide leaves out " + names.slice(0, 2).join(" and ") + "; the figure found does not say it does, so the two were not compared." };
+    }
+  }
+
+  /* GROWTH FROM A NAMED BASE. McCormick guided operating income up 11% to 13%
+     "from $864 million in 2022" - its GAAP figure - and was scored on adjusted
+     operating income, which grew from $917.4 million. */
+  if (pair.unit === "percent" && own) {
+    const base = guidedFrom(said);
+    const shown = (quote.replace(/,/g, "").match(/\d+\.?\d*/g) || []).map(Number);
+    if (base !== null && shown.length >= 2 && !shown.some((x) => sameBase(x, base))) {
+      return { why: "The guide measures growth from " + base + "; the figure found grew from another base, so the two were not compared." };
+    }
+  }
+
+  /* AN ADJUSTED LINE FOR A PLAIN GUIDE. Two cases that are sure: revenues in
+     dollars set against "Adjusted revenues" (UnitedHealth, 2025: above on the
+     adjusted figure, within on the reported one), and a line that opens with
+     "Adjusted" under a label that hides it (Netflix, Q1 2026). A bare growth
+     or margin guide is left alone: Delta, Lam and Centene guide those adjusted
+     and say so in a note. */
+  const plain = pair.basis === "gaap" && !ADJUSTED_WORD.test(said + " " + label);
+  if (plain && own && ((pair.metric === "revenue" && isMoney(pair.unit) && pair.unit !== "USD per share" && /\badjusted\b/i.test(found))
+    || (/^\W*adjusted\b/i.test(quote) && !ADJUSTED_WORD.test(found)))) {
+    return { why: "The figure found is an adjusted one; the guide does not say it is, so the two were not compared." };
+  }
+
   const mid = nums.reduce((a, b) => a + b, 0) / nums.length;
   const ratio = Math.abs(actual / mid);
 
@@ -403,7 +446,42 @@ function onTheSameTerms(pair) {
   return { actual };
 }
 
+const ADJUSTED_WORD = /\badj(?:\.|usted)?\b|non-?\s?gaap|\bcore\b|\bcomparable\b|\bunderlying\b/i;
+
+/* The prior-year figure a growth guide says it is measured from, or null. */
+export function guidedFrom(said) {
+  const m = String(said || "").match(/\bfrom\s+\$\s?(\d[\d,]*\.?\d*)\s*(?:million|billion)?\s+in\s+(?:fiscal\s+)?(?:year\s+)?20\d\d|compared\s+(?:to|with)\s+\$\s?(\d[\d,]*\.?\d*)/i);
+  return m ? Number((m[1] || m[2]).replace(/,/g, "")) : null;
+}
+/* The same amount as printed, in whatever scale: 864 is "863.6" rounded, or "$0.864" billion. */
+export function sameBase(x, base) {
+  return [x, x * 1000, x / 1000].some((v) => Math.abs(v - base) <= Math.max(Number.isInteger(base) && base >= 100 ? 0.51 : 0.0051, 0.0006 * base));
+}
+
+/* THE COMPANY SAYS IT BEAT THE GUIDE, AND THE FIGURES SAY IT MISSED. Honeywell
+   guided 2025 EPS of $10.60 to $10.70 in October, split off its materials
+   business, and reported $9.78 for what was left, "exceeding the high end of
+   our guidance". The figures belong to two different companies. EPS and
+   revenue only, where the sentence names the measure, and a sentence about the
+   quarter says nothing about the year. */
+function companySaysOtherwise(p) {
+  const st = String((p.answer && p.answer.stated_vs_guide) || "");
+  if (!st || !p.score || p.score.position !== "below") return false;
+  const word = { eps: "(?:adjusted )?(?:EPS|earnings per share)", revenue: "(?:adjusted |organic )?(?:sales|revenues?)" }[p.metric];
+  if (!word) return false;
+  const m = st.match(new RegExp("\\bexceed\\w*\\s+(?:the\\s+)?(?:high|top|upper)\\s+end\\s+of\\s+(?:our|its|the)\\s+(?:prior\\s+|previous\\s+)?(?:guidance|outlook)[^.\"]{0,80}?\\b" + word + "\\b", "i"));
+  if (!m) return false;
+  return !(/\bquarter/i.test(m[0]) && /FY$/.test(String(p.guide_period || "")));
+}
+
 export function scorePair(pair, originalGuide) {
+  const out = scoreOnce(pair, originalGuide);
+  if (!out || !out.comparable || !companySaysOtherwise(out)) return out;
+  const { score, ...rest } = out;
+  return { ...rest, comparable: false, why: "The company says it beat this guide while the figure found is below it, so they are not the same thing - most often a business was sold or split off in between." };
+}
+
+function scoreOnce(pair, originalGuide) {
   if (!pair || !pair.comparable) return pair;
 
   const terms = onTheSameTerms(pair);
@@ -605,11 +683,47 @@ function originalDelta(actual, originalGuide, word) {
  * Point guides are counted on their own. They were scored - they carry a
  * distance - but deliberately carry no verdict.
  */
+/* A YEAR GUIDED FOR ONE COMPANY AND REPORTED FOR ANOTHER. Honeywell guided
+   2025 sales of $40.7bn to $40.9bn, split off its materials business, and
+   reported $37.4bn for the rest: "below by $3.3bn", with the same for cash
+   flow and EPS. Its own line proves it: "Sales $37,442 $34,717" prints 2024 as
+   $34.7bn, where the release a year earlier had reported $38.5bn. When a
+   year's sales line reprints the year before at 4% or more away from what was
+   reported then, no dollar guide for that year answered by that release is
+   scored. (24 Dec 2026; of 82 companies only Honeywell's 2025 meets it.) */
+export function refuseRecastYears(scored) {
+  const millions = (x) => (x.unit === "USD billions" ? 1000 : x.unit === "USD millions" ? 1 : 0);
+  const sales = scored.filter((p) => p && p.comparable && p.score && p.metric === "revenue" && millions(p) && /^\d{4}FY$/.test(String(p.guide_period)));
+  const recast = new Map();
+  for (const p of sales) {
+    const name = (x) => String(x.metric_as_written || "").toLowerCase().trim();
+    const before = sales.find((x) => x.guide_period === (Number(p.guide_period.slice(0, 4)) - 1) + "FY" && name(x) === name(p));
+    if (!before) continue;
+    const now = p.actual * millions(p), then = before.actual * millions(before);
+    const printed = [...String(p.quote || "").replace(/(\d),(?=\d{3})/g, "$1").matchAll(/(\d+(?:\.\d+)?)(\s*%)?/g)].filter((m) => !m[2]).map((m) => Number(m[1]));
+    const scale = [1, 1000, 0.001].find((k) => printed.length && Math.abs(printed[0] * k - now) <= now * 0.0012);
+    if (!scale) continue;
+    const near = printed.map((v) => v * scale).filter((v) => v > now * 0.4 && v < now * 2.5);
+    // This year and last, side by side, and nothing else of that size.
+    if (near.length !== 2) continue;
+    const off = Math.abs(near[1] / then - 1);
+    if (off >= 0.04 && off <= 0.6) recast.set(p.guide_period + "|" + (p.answeredBy || ""), { then, now: near[1] });
+  }
+  if (!recast.size) return scored;
+  const bn = (v) => "$" + (v / 1000).toFixed(1) + "bn";
+  return scored.map((p) => {
+    const r = p && p.comparable && p.score && isMoney(p.unit) && recast.get(p.guide_period + "|" + (p.answeredBy || ""));
+    if (!r) return p;
+    const { score, ...rest } = p;
+    return { ...rest, comparable: false, why: "A business was sold or split off before the year was reported: last year's sales are reprinted as " + bn(r.now) + ", not the " + bn(r.then) + " reported then. The guide was for the larger company, so the two were not compared." };
+  });
+}
+
 export function scoreAll(pairs, originals) {
-  const scored = (pairs || []).map((p) => {
+  const scored = refuseRecastYears((pairs || []).map((p) => {
     const key = (p.metric_as_written || "") + "|" + (p.guide_period || "");
     return scorePair(p, originals ? originals[key] : null);
-  });
+  }));
 
   const tally = { above: 0, within: 0, below: 0, noVerdict: 0, flagged: 0 };
   for (const p of scored) {

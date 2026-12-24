@@ -25,7 +25,7 @@ import { earningsReleases, forgetEightKs, guidanceFrom, guidanceUpdatesBetween, 
 import { requestsFrom, actualsFrom } from "../src/actuals.js";
 import { pairUp, refuseAcrossSplit, markOpenAtAnswer, guidesToCarry, oneGuidePerFigure } from "../src/pairing.js";
 import { metricKey, basisSide, markGaapTwins } from "../src/metrics.js";
-import { scoreAll } from "../src/score.js";
+import { scoreAll, refuseRecastYears } from "../src/score.js";
 import { revisionsBetween } from "../src/revisions.js";
 import { forEmail, headline } from "../src/records.js";
 import { displayName } from "../src/format.js";
@@ -488,7 +488,8 @@ async function handle(ticker) {
     company: name,
     builtAt: new Date().toISOString(),
     releasesRead: [{ accession: current.accession, filed: current.filed }, ...(record.releasesRead || [])],
-    pairs: mergePairs(
+    // With the earlier years beside it: a year guided before a split is not scored on what is left.
+    pairs: refuseRecastYears(mergePairs(
       [...scored.pairs, ...carriedPairs.map((p) => ({ ...p, carried: true }))].map((p) => ({
         ...p,
         fromRelease: p.carried_from || record.releasesRead?.[0]?.accession,
@@ -504,7 +505,7 @@ async function handle(ticker) {
         } : {}),
       })),
       record.pairs || []
-    ),
+    )),
     revisions: [
       ...movedRevisions.map((r) => ({ ...r, release: current.accession, filed: current.filed })),
       ...(record.revisions || []),

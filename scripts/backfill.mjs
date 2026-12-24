@@ -36,7 +36,7 @@ import { annualRecord } from "../src/annual.js";
 import { earningsReleases, guidanceFrom, updateCandidates, guidanceUpdatesBetween, applyUpdates, completedDeals } from "../src/guidance.js";
 import { requestsFrom, actualsFrom, sameSide } from "../src/actuals.js";
 import { samePeriod } from "../src/period.js";
-import { scoreAll } from "../src/score.js";
+import { scoreAll, refuseRecastYears } from "../src/score.js";
 import { pairUp, refuseAcrossSplit, markOpenAtAnswer, guidesToCarry, oneGuidePerFigure } from "../src/pairing.js";
 import { periodLabel } from "../src/format.js";
 import { revisionsBetween } from "../src/revisions.js";
@@ -842,6 +842,7 @@ async function buildOne(ticker) {
     console.error("  " + ticker + ": annual measures unavailable - " + e.message);
   }
 
+  merged = refuseRecastYears(merged);
   const coverage = coverageOf(merged);
   const comparable = merged.filter((p) => p.comparable);
 

@@ -91,3 +91,56 @@ test("scoring twice gives the same answer", () => {
   const once = scorePair(pair({ metric_as_written: "production", unit: "other", guide: { low: 2.29, high: 2.32 }, actual: 2302, guide_quote: "2.29 to 2.32 million barrels", quote: "2,302" }));
   assert.deepEqual(scorePair(once), once);
 });
+
+/* 24 Dec 2026: every stored result (82 companies) checked against its filing. */
+const pr = (o) => scorePair({ comparable: true, basis: "gaap", shape: "range", ...o });
+
+test("a guide that leaves something out is not scored against a figure that has it in", () => {
+  const pfe = { metric: "revenue", metric_as_written: "operational revenue growth", unit: "percent", guide: { low: 9, high: 11, value: null },
+    guide_quote: "excluding revenues from Comirnaty (3) and Paxlovid, Pfizer continues to expect full-year 2024 operational revenue growth of 9% to 11% compared to 2023 revenues",
+    actual: 7, actual_found_as: "Oper.", quote: "TOTAL REVENUES $ 17,763 $ 14,570 22% 21% $ 63,627 $ 59,553 7% 7%" };
+  assert.equal(pr(pfe).comparable, false);
+  assert.equal(pr({ ...pfe, actual: 12, quote: "Excluding contributions from Comirnaty and Paxlovid, revenues grew 12% operationally" }).score.position, "above");
+  const enph = { metric: "other", metric_as_written: "GAAP gross margin", unit: "percent", guide: { low: 41, high: 44, value: null }, actual: 47.5, actual_found_as: "Gross margin (GAAP)", quote: "Gross margin (GAAP) 46.8 % 45.2 % 47.5 %" };
+  assert.equal(pr({ ...enph, guide_quote: "GAAP gross margin to be within a range of 41.0% to 44.0%, before net IRA benefit" }).comparable, false);
+  assert.equal(pr({ ...enph, guide: { low: 47, high: 50, value: null }, guide_quote: "gross margin to be within a range of 47.0% to 50.0% with net IRA benefit and 39.0% to 42.0% excluding net IRA benefit" }).score.position, "within");
+  // The exclusion belongs to cash flow, not to the capital expenditure in the same sentence; a currency is not a business.
+  assert.equal(pr({ metric: "capex", metric_as_written: "capital expenditures", unit: "USD billions", shape: "point", guide: { low: null, high: null, value: 2.2 }, actual: 2.064, quote: "Purchases of PP&E 2,064",
+    guide_quote: "This consists of cash flow from operations excluding the IRS tax litigation deposit (non-GAAP) of approximately $11.4 billion, less capital expenditures of approximately $2.2 billion" }).comparable, true);
+});
+
+test("growth guided from a named base is scored only on that base", () => {
+  const mkc = { metric: "operating_income", metric_as_written: "Operating income", unit: "percent", guide: { low: 11, high: 13, value: null }, guide_quote: "Operating income in 2023 is expected to grow by 11% to 13% from $864 million in 2022.", actual: 11.64, quote: "Adjusted operating income $ 311.3 $ 277.9 $ 1,024.2 $ 917.4" };
+  assert.equal(pr(mkc).comparable, false);
+  assert.equal(pr({ ...mkc, actual: 11.5, quote: "Operating income 963.0 863.6" }).score.position, "within");
+});
+
+test("plain revenues are not scored on 'Adjusted revenues'; a line that starts 'Adjusted' is an adjusted line", () => {
+  const unh = { metric: "revenue", metric_as_written: "Revenues", unit: "USD billions", guide: { low: 445.5, high: 448, value: null }, guide_quote: "updating its 2025 outlook, including revenues of $445.5 billion to $448.0 billion", actual: 448.086, actual_found_as: "Adjusted revenues", quote: "Adjusted revenues (b) $448,086" };
+  assert.equal(pr(unh).comparable, false);
+  assert.equal(pr({ ...unh, guide_quote: "adjusted revenues of $445.5 billion to $448.0 billion", basis: "non_gaap" }).score.position, "above");
+  assert.equal(pr({ ...unh, actual: 447.567, actual_found_as: "Revenues", quote: "Total revenues 447,567" }).score.position, "within");
+  // Delta guides growth on its adjusted revenue without saying so in the row: left as it is.
+  assert.equal(pr({ metric: "revenue", metric_as_written: "Total Revenue YoY", unit: "percent", guide: { low: 5, high: 7, value: null }, guide_quote: "Total Revenue YoY Up 5% - 7%", actual: 9.4, actual_found_as: "Total Revenue, adjusted", quote: "Total Revenue, adjusted 9.4%" }).score.position, "above");
+  assert.equal(pr({ metric: "operating_income", metric_as_written: "Operating Income", unit: "USD millions", shape: "point", guide: { low: null, high: null, value: 3906 }, guide_quote: "Operating Income $ 3,906", actual: 3932.856, actual_found_as: "Operating Profit", quote: "Adjusted* ... Operating Profit $ 3,932,856" }).comparable, false);
+});
+
+test("a 'miss' the company calls a beat is two different companies' figures", () => {
+  const hon = { metric: "eps", metric_as_written: "Adjusted earnings per share", basis: "non_gaap", unit: "USD per share", guide: { low: 10.6, high: 10.7, value: null }, guide_period: "2025FY", guide_quote: "Adjusted earnings per share is now expected to be in the range of $10.60 to $10.70", actual: 9.78, actual_found_as: "Adjusted Earnings Per Share", quote: "Adjusted Earnings Per Share $9.78 $8.73 12%",
+    answer: { stated_vs_guide: "We concluded 2025 with strong results that exceeded the high end of our guidance for adjusted sales and adjusted EPS." } };
+  assert.equal(pr(hon).comparable, false);
+  assert.equal(pr({ ...hon, answer: { stated_vs_guide: "exceeding the high end of our guidance for fourth quarter sales and adjusted earnings per share" } }).score.position, "below", "about the quarter, not the year");
+  assert.equal(pr({ ...hon, answer: {} }).score.position, "below");
+});
+
+test("a year guided before a split is not scored on what is left", () => {
+  const b = { comparable: true, basis: "gaap", shape: "range", metric: "revenue", metric_as_written: "Sales", unit: "USD billions" };
+  const y24 = { ...b, guide_period: "2024FY", guide: { low: 38.2, high: 38.4, value: null }, actual: 38.498, quote: "Sales $38,498 $36,662 5%", answeredBy: "a" };
+  const y25 = { ...b, guide_period: "2025FY", guide: { low: 40.7, high: 40.9, value: null }, actual: 37.442, quote: "Sales $37,442 $34,717 8%", answeredBy: "b" };
+  const cash = { ...b, metric: "other", metric_as_written: "Operating cash flow", guide_period: "2025FY", guide: { low: 6.4, high: 6.8, value: null }, actual: 6.075, quote: "Cash Flow from Operations $6,075 $5,112", answeredBy: "b" };
+  const growth = { ...b, metric_as_written: "Organic growth", unit: "percent", guide_period: "2025FY", guide: { low: 6, high: 8, value: null }, actual: 7, quote: "Organic Growth 7%", answeredBy: "b" };
+  const out = scoreAll([y24, y25, cash, growth]).pairs;
+  assert.deepEqual(out.map((p) => p.comparable), [true, false, false, true]);
+  const kept = scoreAll([y24, { ...y25, quote: "Sales $37,442 $38,498 (3%)" }, cash]).pairs;
+  assert.deepEqual(kept.map((p) => p.comparable), [true, true, true], "the same company, a real miss");
+});
